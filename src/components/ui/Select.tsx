@@ -231,14 +231,14 @@ export function Select({
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          'w-full inline-flex items-center justify-between gap-2 rounded-md border bg-white text-left transition-colors cursor-pointer select-none focus:outline-none',
-          size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-sm',
+          'w-full inline-flex items-center justify-between gap-2 rounded-lg border bg-white text-left transition-all cursor-pointer select-none focus:outline-none shadow-[0_1px_2px_rgba(16,24,40,0.03)]',
+          size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-[13px]',
           open
-            ? 'border-[#0F3D5E] ring-2 ring-[#0F3D5E]/15'
+            ? 'border-[#102A43] ring-2 ring-[#102A43]/15'
             : error
               ? 'border-red-400 hover:border-red-500'
-              : 'border-slate-300 hover:border-slate-400 hover:bg-slate-50/60',
-          disabled && 'bg-slate-50 text-slate-400 cursor-not-allowed hover:border-slate-300 hover:bg-slate-50',
+              : 'border-[#D3CCBE] hover:border-[#B8B09E] hover:bg-[#FAF9F5]',
+          disabled && 'bg-[#FAF9F5] text-slate-400 cursor-not-allowed hover:border-[#D3CCBE] hover:bg-[#FAF9F5]',
           triggerClassName
         )}
       >
@@ -289,13 +289,13 @@ export function Select({
               left: menuPos.left,
               width: menuPos.width,
             }}
-            className="z-[70] rounded-lg border border-slate-300 bg-white shadow-[0_10px_28px_-6px_rgba(15,23,42,0.14)] overflow-hidden"
+            className="z-[70] rounded-xl border border-[#D3CCBE] bg-white shadow-[0_12px_32px_-6px_rgba(15,28,46,0.16)] overflow-hidden"
           >
             {shouldShowSearch && (
-              <div className="p-2 border-b border-slate-200 bg-slate-50/70">
+              <div className="p-2 border-b border-[#ECE8DF] bg-[#FAF9F5]">
                 <div className="relative">
                   <Search
-                    className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 text-[#667085] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.75}
                   />
                   <input
@@ -307,7 +307,7 @@ export function Select({
                       setHighlightedIndex(0);
                     }}
                     placeholder={searchPlaceholder}
-                    className="w-full h-7 pl-8 pr-2.5 rounded border border-slate-300 bg-white text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D5E]"
+                    className="w-full h-7 pl-8 pr-2.5 rounded-md border border-[#D3CCBE] bg-white text-xs text-[#101828] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#102A43]"
                   />
                 </div>
               </div>
@@ -315,7 +315,7 @@ export function Select({
 
             <div className="max-h-64 overflow-y-auto p-1">
               {filteredOptions.length === 0 ? (
-                <div className="py-5 px-3 text-center text-xs text-slate-500">
+                <div className="py-5 px-3 text-center text-xs text-[#667085]">
                   Không tìm thấy mục phù hợp
                 </div>
               ) : (
@@ -333,27 +333,27 @@ export function Select({
                       onMouseEnter={() => setHighlightedIndex(idx)}
                       onClick={() => handleSelectOption(opt)}
                       className={cn(
-                        'w-full flex items-center justify-between gap-2.5 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer',
+                        'w-full flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer',
                         size === 'sm' ? 'text-xs' : 'text-[13px]',
                         isSelected
-                          ? 'bg-[#EDF4F8] text-[#0F3D5E] font-semibold'
+                          ? 'bg-[#EEF3F7] text-[#102A43] font-semibold'
                           : isHighlighted
-                            ? 'bg-slate-100 text-slate-900'
-                            : 'text-slate-700 hover:bg-slate-100',
+                            ? 'bg-[#F5F3EE] text-[#101828]'
+                            : 'text-[#344054] hover:bg-[#F5F3EE]',
                         opt.disabled && 'opacity-45 cursor-not-allowed hover:bg-transparent'
                       )}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="truncate leading-snug">{opt.label}</div>
                         {opt.description && (
-                          <div className="text-[11px] font-normal text-slate-500 truncate mt-0.5">
+                          <div className="text-[11px] font-normal text-[#667085] truncate mt-0.5">
                             {opt.description}
                           </div>
                         )}
                       </div>
                       {isSelected && (
                         <Check
-                          className="w-3.5 h-3.5 text-[#0F3D5E] shrink-0"
+                          className="w-3.5 h-3.5 text-[#B45309] shrink-0"
                           strokeWidth={2.25}
                         />
                       )}

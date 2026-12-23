@@ -211,16 +211,58 @@ export default function ReconcilePage() {
   };
 
   if (!hydrated) {
-    return <div className="h-72 rounded-lg border border-slate-200 bg-white animate-pulse" />;
+    return <div className="h-72 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />;
   }
 
+  const currentStep = !parsedSheet ? 1 : selectedOwners.length === 0 ? 2 : 3;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Thanh tiêu đề & tiến trình 3 bước */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#101828] tracking-tight">
+            Đối chiếu {formatAccountingMonth(activeMonth)}
+          </h2>
+          <p className="text-xs text-[#667085] mt-1">
+            So khớp {monthInvoices.length} hoá đơn PDF trong kỳ với file tổng hợp Excel của kế toán.
+          </p>
+        </div>
+
+        <ol className="flex items-center gap-2 text-xs">
+          {[
+            { num: 1, label: 'Nạp Excel' },
+            { num: 2, label: 'Chọn tên KD' },
+            { num: 3, label: 'Xem sai lệch' },
+          ].map((step, i) => {
+            const done = currentStep > step.num;
+            const active = currentStep === step.num;
+            return (
+              <li key={step.num} className="flex items-center gap-2">
+                {i > 0 && <span className="w-4 h-px bg-[#D3CCBE]" aria-hidden="true" />}
+                <span
+                  className={
+                    active
+                      ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0F1C2E] text-white font-semibold'
+                      : done
+                        ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECFDF5] text-[#065F46] font-medium border border-[#A7F3D0]'
+                        : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white text-[#667085] border border-[#E5E0D5]'
+                  }
+                >
+                  <span className="font-mono text-[11px]">{step.num}</span>
+                  <span>{step.label}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
       {/* Cảnh báo nếu tháng này chưa có hoá đơn PDF nào */}
       {monthInvoices.length === 0 && (
-        <div className="p-4 rounded-lg border border-amber-200 bg-amber-50 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" strokeWidth={1.75} />
+        <div className="p-4 rounded-xl border border-[#FDE68A] bg-[#FEF7EC] flex flex-wrap items-center justify-between gap-3 text-xs text-[#92400E]">
+          <div className="flex items-center gap-2.5">
+            <AlertCircle className="w-4 h-4 shrink-0 text-[#B45309]" strokeWidth={1.85} />
             <span>
               Bạn chưa có hoá đơn nào trong{' '}
               <strong>{formatAccountingMonth(activeMonth)}</strong>. Hãy tải PDF hoá đơn trước hoặc
@@ -236,12 +278,12 @@ export default function ReconcilePage() {
       )}
 
       {error && (
-        <div className="p-3.5 rounded-md border border-red-200 bg-red-50 flex items-center justify-between text-xs text-red-800">
+        <div className="p-3.5 rounded-xl border border-red-200 bg-red-50/90 flex items-center justify-between text-xs text-red-900">
           <span>{error}</span>
           <button
             type="button"
             onClick={() => setError(null)}
-            className="underline cursor-pointer"
+            className="font-medium underline cursor-pointer"
           >
             Đóng
           </button>
@@ -297,14 +339,14 @@ export default function ReconcilePage() {
       {reconciliationResult && parsedSheet && (
         <div className="space-y-4">
           {/* Thanh tiêu đề bước 3 + Các nút hành động */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Bước 3: Kết quả đối chiếu — {formatAccountingMonth(activeMonth)} (Sheet{' '}
-                <span className="font-mono">{parsedSheet.sheetName}</span>)
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Bấm vào từng thẻ trạng thái bên dưới để lọc nhanh các hoá đơn cần xử lý.
+              <h3 className="text-base font-bold text-[#101828] tracking-tight">
+                Kết quả đối chiếu — Sheet{' '}
+                <span className="font-mono text-[#B45309]">{parsedSheet.sheetName}</span>
+              </h3>
+              <p className="text-xs text-[#667085] mt-0.5">
+                Bấm vào từng thẻ trạng thái bên dưới để lọc nhanh các hoá đơn cần kiểm tra.
               </p>
             </div>
 
@@ -313,7 +355,7 @@ export default function ReconcilePage() {
                 {copiedNotice ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600" strokeWidth={2} />
                 ) : (
-                  <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.85} />
                 )}
                 {copiedNotice ? 'Đã sao chép báo cáo' : 'Copy gửi kế toán'}
               </Button>
@@ -322,11 +364,11 @@ export default function ReconcilePage() {
                 size="sm"
                 onClick={() => exportReconciliationToExcel(reconciliationResult)}
               >
-                <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
                 Xuất Excel đối chiếu
               </Button>
               <Button
-                variant="primary"
+                variant="accent"
                 size="sm"
                 onClick={handleSaveSnapshot}
                 disabled={snapshotSavedNotice}
@@ -334,7 +376,7 @@ export default function ReconcilePage() {
                 {snapshotSavedNotice ? (
                   <Check className="w-3.5 h-3.5" strokeWidth={2} />
                 ) : (
-                  <BookmarkPlus className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <BookmarkPlus className="w-3.5 h-3.5" strokeWidth={1.85} />
                 )}
                 {snapshotSavedNotice ? 'Đã lưu vào Dashboard' : 'Lưu kết quả tháng này'}
               </Button>
@@ -349,18 +391,18 @@ export default function ReconcilePage() {
           />
 
           {/* Bộ chuyển đổi Chế độ xem: Báo cáo đối chiếu vs Bảng Sheet Excel gốc */}
-          <div className="flex items-center justify-between border-b border-slate-200">
+          <div className="flex items-center justify-between border-b border-[#E5E0D5]">
             <div className="flex items-center gap-1 -mb-px">
               <button
                 type="button"
                 onClick={() => setViewMode('report')}
                 className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   viewMode === 'report'
-                    ? 'border-[#0F3D5E] text-[#0F3D5E]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    ? 'border-[#B45309] text-[#102A43]'
+                    : 'border-transparent text-[#667085] hover:text-[#101828]'
                 }`}
               >
-                <FileCheck2 className="w-4 h-4" strokeWidth={1.75} />
+                <FileCheck2 className="w-4 h-4" strokeWidth={1.85} />
                 Báo cáo đối chiếu ({reconciliationResult.items.length})
               </button>
               <button
@@ -368,11 +410,11 @@ export default function ReconcilePage() {
                 onClick={() => setViewMode('excel')}
                 className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
                   viewMode === 'excel'
-                    ? 'border-[#0F3D5E] text-[#0F3D5E]'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                    ? 'border-[#B45309] text-[#102A43]'
+                    : 'border-transparent text-[#667085] hover:text-[#101828]'
                 }`}
               >
-                <Table2 className="w-4 h-4" strokeWidth={1.75} />
+                <Table2 className="w-4 h-4" strokeWidth={1.85} />
                 Bảng Sheet Excel gốc ({parsedSheet.rows.length} dòng)
               </button>
             </div>
@@ -394,15 +436,15 @@ export default function ReconcilePage() {
 
       {/* Trạng thái trống khi chưa chọn sheet */}
       {!parsedSheet && workbookState && (
-        <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
+        <div className="bg-white border border-[#E5E0D5] rounded-xl p-10 text-center shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
           <FileSpreadsheet
-            className="w-8 h-8 text-slate-400 mx-auto mb-2.5"
+            className="w-9 h-9 text-[#98A2B3] mx-auto mb-3"
             strokeWidth={1.5}
           />
-          <p className="text-sm font-medium text-slate-800">
+          <p className="text-sm font-semibold text-[#101828]">
             Bạn chưa chọn Sheet để đối chiếu
           </p>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-[#667085] mt-1">
             Mỗi sheet thường tương ứng với một tháng doanh số (ví dụ: 092026, 102026).
           </p>
           <div className="mt-4">

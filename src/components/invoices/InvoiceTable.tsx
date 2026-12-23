@@ -129,11 +129,11 @@ export function InvoiceTable({
         header: 'Số hoá đơn',
         cell: (info) => (
           <div>
-            <div className="font-mono tabular-nums text-xs font-semibold text-[#0F3D5E]">
+            <div className="font-mono tabular-nums text-xs font-bold text-[#102A43]">
               {info.getValue()}
             </div>
             {info.row.original.invoiceSymbol && (
-              <div className="font-mono text-[11px] text-slate-500 mt-0.5">
+              <div className="font-mono text-[11px] text-[#667085] mt-0.5">
                 {info.row.original.invoiceSymbol}
               </div>
             )}
@@ -280,12 +280,12 @@ export function InvoiceTable({
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+    <div className="bg-white border border-[#E5E0D5] rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
       {/* Toolbar */}
-      <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3.5 border-b border-[#ECE8DF] flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px] max-w-md">
           <Search
-            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             strokeWidth={1.75}
           />
           <input
@@ -293,15 +293,15 @@ export function InvoiceTable({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm theo số hoá đơn, tên người mua, MST, tên file..."
-            className="w-full h-9 pl-9 pr-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D5E] focus:ring-1 focus:ring-[#0F3D5E]"
+            className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#D3CCBE] bg-[#FAF9F5] text-sm text-[#101828] placeholder:text-[#98A2B3] transition-all focus:bg-white focus:outline-none focus:border-[#102A43] focus:ring-2 focus:ring-[#102A43]/12"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="text-xs text-slate-600 px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="text-xs text-[#475467] px-3 py-1.5 rounded-lg bg-[#FAF9F5] border border-[#E5E0D5]">
             <span>{filteredData.length} hoá đơn</span>
-            <span className="mx-1.5 text-slate-300">|</span>
-            <strong className="font-mono tabular-nums text-slate-900">
+            <span className="mx-2 text-[#D3CCBE]">|</span>
+            <strong className="font-mono tabular-nums text-[#101828]">
               {formatCurrency(filteredTotal)}
             </strong>
           </div>
@@ -311,7 +311,7 @@ export function InvoiceTable({
             disabled={filteredData.length === 0}
             onClick={() => exportInvoicesToExcel(filteredData, selectedMonthLabel)}
           >
-            <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
             Xuất Excel
           </Button>
         </div>
@@ -319,22 +319,22 @@ export function InvoiceTable({
 
       {/* Bulk Action Bar */}
       {selectedIds.size > 0 && (
-        <div className="px-4 py-2.5 border-b border-[#BFD5E5] bg-[#EDF4F8] flex flex-wrap items-center justify-between gap-3 text-xs">
-          <span className="font-medium text-[#0F3D5E]">
+        <div className="px-5 py-3 border-b border-[#1E334D] bg-[#0F1C2E] text-white flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="font-semibold text-[#FCD34D]">
             Đã chọn {selectedIds.size} hoá đơn
           </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5">
-              <CalendarClock className="w-3.5 h-3.5 text-[#0F3D5E]" strokeWidth={1.75} />
-              <span className="text-slate-700">Chuyển sang kỳ:</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-2">
+              <CalendarClock className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.75} />
+              <span className="text-slate-300">Chuyển kỳ:</span>
               <input
                 type="month"
                 value={bulkTargetMonth}
                 onChange={(e) => setBulkTargetMonth(e.target.value)}
-                className="h-7 rounded border border-slate-300 bg-white px-2 text-xs font-mono text-slate-800"
+                className="h-7 rounded-md border border-white/20 bg-white/10 px-2 text-xs font-mono text-white"
               />
               <Button
-                variant="secondary"
+                variant="accent"
                 size="sm"
                 disabled={!bulkTargetMonth}
                 onClick={handleBulkShiftMonth}
@@ -342,9 +342,9 @@ export function InvoiceTable({
                 Áp dụng
               </Button>
             </div>
-            <span className="text-slate-300">|</span>
+            <span className="text-white/20">|</span>
             <Button variant="danger" size="sm" onClick={handleBulkDelete}>
-              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <Trash2 className="w-3.5 h-3.5" strokeWidth={1.85} />
               Xóa đã chọn
             </Button>
           </div>
@@ -381,7 +381,7 @@ export function InvoiceTable({
                 {table.getHeaderGroups().map((hg) => (
                   <tr
                     key={hg.id}
-                    className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600"
+                    className="bg-[#FAF9F5] border-b border-[#ECE8DF] text-xs font-semibold text-[#475467]"
                   >
                     {hg.headers.map((header) => {
                       const canSort = header.column.getCanSort();
@@ -389,8 +389,8 @@ export function InvoiceTable({
                         <th
                           key={header.id}
                           onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-                          className={`py-2.5 px-3.5 whitespace-nowrap select-none ${
-                            canSort ? 'cursor-pointer hover:text-slate-900' : ''
+                          className={`py-3 px-4 whitespace-nowrap select-none ${
+                            canSort ? 'cursor-pointer hover:text-[#101828]' : ''
                           }`}
                         >
                           <div className="inline-flex items-center gap-1 w-full">
@@ -398,7 +398,7 @@ export function InvoiceTable({
                               {flexRender(header.column.columnDef.header, header.getContext())}
                             </span>
                             {canSort && (
-                              <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />
+                              <ArrowUpDown className="w-3 h-3 text-[#98A2B3] shrink-0" />
                             )}
                           </div>
                         </th>
@@ -407,18 +407,18 @@ export function InvoiceTable({
                   </tr>
                 ))}
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-[#ECE8DF]">
                 {table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
                     className={`transition-colors ${
                       selectedIds.has(row.original.id)
-                        ? 'bg-[#EDF4F8]/50'
-                        : 'hover:bg-slate-50/80'
+                        ? 'bg-[#FEF7EC]/70'
+                        : 'hover:bg-[#FAF9F5]'
                     }`}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="py-2.5 px-3.5 align-middle">
+                      <td key={cell.id} className="py-3 px-4 align-middle">
                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </td>
                     ))}
@@ -430,7 +430,7 @@ export function InvoiceTable({
 
           {/* Pagination */}
           {table.getPageCount() > 1 && (
-            <div className="px-4 py-2.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
+            <div className="px-5 py-3 border-t border-[#ECE8DF] bg-[#FAF9F5] flex items-center justify-between text-xs text-[#475467]">
               <span>
                 Trang <strong>{table.getState().pagination.pageIndex + 1}</strong> /{' '}
                 {table.getPageCount()}

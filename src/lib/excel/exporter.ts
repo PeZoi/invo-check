@@ -7,7 +7,7 @@ export const STATUS_LABELS: Record<ReconciliationStatus, string> = {
   wrong_owner: 'Nhầm sang người khác',
   amount_mismatch: 'Lệch số tiền',
   missing_in_excel: 'Thiếu trên Excel',
-  extra_in_excel: 'Dư trên Excel (chưa tải PDF)',
+  extra_in_excel: 'Thiếu hoá đơn',
   duplicate_in_excel: 'Trùng lặp trên Excel',
 };
 

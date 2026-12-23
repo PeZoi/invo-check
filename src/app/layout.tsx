@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { AppDataProvider } from '@/context/AppDataContext';
 import { AppShell } from '@/components/layout/AppShell';
 
-const inter = Inter({
+const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans-app',
   display: 'swap',
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
 });
@@ -30,11 +32,11 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body
-        className="antialiased bg-[#F8F9FA] text-slate-900"
+        className="antialiased bg-[#F5F3EE] text-[#101828]"
         suppressHydrationWarning
       >
         <AppDataProvider>

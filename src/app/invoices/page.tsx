@@ -178,33 +178,28 @@ function InvoicesPageInner() {
   if (!hydrated) {
     return (
       <div className="space-y-4">
-        <div className="h-36 rounded-lg border border-slate-200 bg-white animate-pulse" />
-        <div className="h-80 rounded-lg border border-slate-200 bg-white animate-pulse" />
+        <div className="h-36 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
+        <div className="h-80 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Header Summary Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Kỳ đang xem
-          </div>
-          <div className="flex flex-wrap items-baseline gap-3 mt-0.5">
-            <h2 className="text-lg font-semibold text-slate-900">
-              {selectedMonth === 'ALL'
-                ? 'Tất cả các tháng'
-                : formatAccountingMonth(selectedMonth)}
-            </h2>
-            <span className="text-xs text-slate-600">
-              {monthStats.count} hoá đơn · Tổng sau VAT:{' '}
-              <strong className="font-mono tabular-nums text-slate-900">
-                {formatCurrency(monthStats.totalAfter)}
-              </strong>
-            </span>
-          </div>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#101828] tracking-tight">
+            {selectedMonth === 'ALL'
+              ? 'Toàn bộ hoá đơn đã lưu'
+              : formatAccountingMonth(selectedMonth)}
+          </h2>
+          <p className="text-xs text-[#667085] mt-1">
+            Đang hiển thị <strong className="font-semibold text-[#101828]">{monthStats.count}</strong> hoá đơn · Tổng thanh toán sau VAT{' '}
+            <strong className="font-mono tabular-nums font-semibold text-[#102A43]">
+              {formatCurrency(monthStats.totalAfter)}
+            </strong>
+          </p>
         </div>
 
         <Button
@@ -215,22 +210,22 @@ function InvoicesPageInner() {
             setDrawerOpen(true);
           }}
         >
-          <Plus className="w-4 h-4" strokeWidth={1.75} />
+          <Plus className="w-4 h-4" strokeWidth={1.85} />
           Nhập hoá đơn thủ công
         </Button>
       </div>
 
       {/* Banners */}
       {uploadError && (
-        <div className="p-3.5 rounded-md border border-red-200 bg-red-50 flex items-center justify-between gap-3 text-xs text-red-800">
+        <div className="p-3.5 rounded-xl border border-red-200 bg-red-50/90 flex items-center justify-between gap-3 text-xs text-red-900">
           <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <AlertCircle className="w-4 h-4 shrink-0 text-red-600" strokeWidth={1.85} />
             {uploadError}
           </span>
           <button
             type="button"
             onClick={() => setUploadError(null)}
-            className="underline cursor-pointer"
+            className="font-medium underline cursor-pointer shrink-0"
           >
             Đóng
           </button>
@@ -238,15 +233,15 @@ function InvoicesPageInner() {
       )}
 
       {statusBanner && (
-        <div className="p-3.5 rounded-md border border-emerald-200 bg-emerald-50 flex items-center justify-between gap-3 text-xs text-emerald-800">
+        <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/90 flex items-center justify-between gap-3 text-xs text-emerald-900">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.85} />
             {statusBanner}
           </span>
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
-            className="underline cursor-pointer"
+            className="font-medium underline cursor-pointer shrink-0"
           >
             Đóng
           </button>
@@ -254,7 +249,7 @@ function InvoicesPageInner() {
       )}
 
       {/* PDF Dropzone */}
-      <div className={shouldHighlightUpload ? 'ring-2 ring-[#0F3D5E]/30 rounded-lg' : ''}>
+      <div className={shouldHighlightUpload ? 'ring-2 ring-[#B45309]/40 rounded-xl' : ''}>
         <PdfDropzone
           onFilesSelected={handleFilesSelected}
           isProcessing={isProcessingPdf}

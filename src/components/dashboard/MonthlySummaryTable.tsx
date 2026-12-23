@@ -34,23 +34,23 @@ export function MonthlySummaryTable({
       />
 
       {rows.length === 0 ? (
-        <div className="p-8 text-center text-xs text-slate-500">
+        <div className="p-8 text-center text-xs text-[#667085]">
           Chưa có tháng nào phát sinh hoá đơn.
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
-                <th className="py-2.5 px-4">Kỳ tháng</th>
-                <th className="py-2.5 px-4 text-right">Số hoá đơn</th>
-                <th className="py-2.5 px-4 text-right">Tổng tiền hàng</th>
-                <th className="py-2.5 px-4 text-right">Tổng thanh toán (Sau VAT)</th>
-                <th className="py-2.5 px-4">Trạng thái đối chiếu</th>
-                <th className="py-2.5 px-4 text-right">Thao tác</th>
+              <tr className="bg-[#FAF9F5] border-b border-[#ECE8DF] text-[#475467] font-semibold">
+                <th className="py-3 px-5">Kỳ tháng</th>
+                <th className="py-3 px-4 text-right">Số hoá đơn</th>
+                <th className="py-3 px-4 text-right">Tổng tiền hàng</th>
+                <th className="py-3 px-4 text-right">Tổng thanh toán (Sau VAT)</th>
+                <th className="py-3 px-4">Trạng thái đối chiếu</th>
+                <th className="py-3 px-5 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-[#ECE8DF]">
               {rows.map((row) => {
                 const snap = row.latestSnapshot;
                 const issues = snap
@@ -66,58 +66,58 @@ export function MonthlySummaryTable({
                   <tr
                     key={row.month}
                     className={
-                      isSelected ? 'bg-[#EDF4F8]/60' : 'hover:bg-slate-50/80 transition-colors'
+                      isSelected
+                        ? 'bg-[#FEF7EC]/75 border-l-2 border-l-[#B45309]'
+                        : 'hover:bg-[#FAF9F5] transition-colors'
                     }
                   >
-                    <td className="py-3 px-4 font-semibold text-slate-900">
+                    <td className="py-3.5 px-5 font-semibold text-[#101828]">
                       <button
                         type="button"
                         onClick={() => onSelectMonth(row.month)}
-                        className="hover:text-[#0F3D5E] hover:underline cursor-pointer"
+                        className="hover:text-[#B45309] transition-colors cursor-pointer"
                       >
                         {formatAccountingMonth(row.month)}
                       </button>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-800">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#344054]">
                       {row.invoiceCount}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#667085]">
                       {formatCurrency(row.totalBeforeVat)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-slate-900">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-[#101828]">
                       {formatCurrency(row.totalAfterVat)}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3.5 px-4">
                       {snap ? (
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge tone={issues === 0 ? 'success' : 'danger'} dot>
+                          <Badge tone={issues === 0 ? 'success' : 'danger'}>
                             {issues === 0
                               ? `Khớp ${snap.counts.matched}/${snap.counts.totalMyInvoices}`
-                              : `${issues} cảnh báo`}
+                              : `${issues} sai lệch`}
                           </Badge>
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-[#667085]">
                             {formatDateTimeDisplay(snap.checkedAt)}
                           </span>
                         </div>
                       ) : (
-                        <Badge tone="neutral" dot>
-                          Chưa kiểm tra
-                        </Badge>
+                        <span className="text-[#667085]">Chưa đối chiếu</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className="inline-flex items-center gap-3">
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="inline-flex items-center gap-3.5">
                         <Link
                           href="/invoices"
                           onClick={() => onSelectMonth(row.month)}
-                          className="font-medium text-slate-600 hover:text-[#0F3D5E] hover:underline"
+                          className="font-medium text-[#475467] hover:text-[#102A43] transition-colors"
                         >
                           Xem hoá đơn
                         </Link>
                         <Link
                           href="/reconcile"
                           onClick={() => onSelectMonth(row.month)}
-                          className="font-medium text-[#0F3D5E] hover:underline"
+                          className="font-semibold text-[#102A43] hover:text-[#B45309] transition-colors"
                         >
                           Đối chiếu
                         </Link>

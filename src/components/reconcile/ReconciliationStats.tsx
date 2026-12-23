@@ -80,7 +80,45 @@ export function ReconciliationStats({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3.5">
+      {/* Thanh cân đối tổng tiền 2 bên nổi bật */}
+      <div className="rounded-xl bg-[#0F1C2E] text-white border border-[#1E334D] p-5 shadow-[0_8px_24px_-8px_rgba(15,28,46,0.3)] grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <div className="text-xs text-slate-400">
+            Tổng hoá đơn của bạn ({counts.totalMyInvoices} HĐ)
+          </div>
+          <div className="mt-1.5 font-mono tabular-nums text-xl font-bold text-white tracking-tight">
+            {formatCurrency(myTotalAmount)}
+          </div>
+        </div>
+
+        <div className="md:border-l md:border-white/12 md:pl-5">
+          <div className="text-xs text-slate-400 truncate">
+            Ghi trên Excel ({result.selectedOwners.join(', ') || 'Các HĐ khớp'})
+          </div>
+          <div className="mt-1.5 font-mono tabular-nums text-xl font-bold text-slate-100 tracking-tight">
+            {formatCurrency(excelOwnerTotalAmount)}
+          </div>
+        </div>
+
+        <div className="md:border-l md:border-white/12 md:pl-5">
+          <div className="text-xs text-slate-400">Chênh lệch tổng</div>
+          <div
+            className={cn(
+              'mt-1.5 font-mono tabular-nums text-xl font-bold tracking-tight',
+              totalDiff === 0
+                ? 'text-emerald-300'
+                : totalDiff < 0
+                  ? 'text-rose-300'
+                  : 'text-sky-300'
+            )}
+          >
+            {totalDiff > 0 ? `+${formatCurrency(totalDiff)}` : formatCurrency(totalDiff)}
+          </div>
+        </div>
+      </div>
+
+      {/* 6 thẻ lọc trạng thái */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {cards.map((card) => {
           const isActive = activeFilter === card.filter;
@@ -90,54 +128,19 @@ export function ReconciliationStats({
               type="button"
               onClick={() => onSelectFilter(card.filter)}
               className={cn(
-                'text-left p-3 rounded-lg border transition-colors cursor-pointer',
+                'text-left p-3.5 rounded-xl border transition-all cursor-pointer',
                 isActive
-                  ? `${card.activeBg} ${card.activeBorder}`
-                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  ? `${card.activeBg} ${card.activeBorder} shadow-[0_2px_8px_rgba(16,24,40,0.06)]`
+                  : 'bg-white border-[#E5E0D5] hover:border-[#B8B09E] hover:bg-[#FAF9F5]'
               )}
             >
-              <div className="text-[11px] font-medium text-slate-500">{card.label}</div>
-              <div className={cn('text-xl font-bold font-mono tabular-nums mt-1', card.accentText)}>
+              <div className="text-[11px] font-medium text-[#667085]">{card.label}</div>
+              <div className={cn('text-2xl font-bold font-mono tabular-nums mt-1.5', card.accentText)}>
                 {card.count}
               </div>
             </button>
           );
         })}
-      </div>
-
-      {/* Thanh so sánh tổng tiền 2 bên */}
-      <div className="bg-white border border-slate-200 rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs">
-        <div className="flex flex-wrap items-center gap-6">
-          <div>
-            <span className="text-slate-500">Tổng hoá đơn của bạn ({counts.totalMyInvoices} HĐ):</span>
-            <span className="ml-2 font-mono tabular-nums font-semibold text-slate-900 text-sm">
-              {formatCurrency(myTotalAmount)}
-            </span>
-          </div>
-          <div>
-            <span className="text-slate-500">
-              Tổng ghi cho bạn trên Excel ({result.selectedOwners.join(', ') || 'Các HĐ khớp'}):
-            </span>
-            <span className="ml-2 font-mono tabular-nums font-semibold text-slate-900 text-sm">
-              {formatCurrency(excelOwnerTotalAmount)}
-            </span>
-          </div>
-        </div>
-        <div>
-          <span className="text-slate-500">Chênh lệch tổng:</span>
-          <span
-            className={cn(
-              'ml-2 font-mono tabular-nums font-semibold text-sm',
-              totalDiff === 0
-                ? 'text-[#047857]'
-                : totalDiff < 0
-                  ? 'text-[#B91C1C]'
-                  : 'text-[#1D4ED8]'
-            )}
-          >
-            {totalDiff > 0 ? `+${formatCurrency(totalDiff)}` : formatCurrency(totalDiff)}
-          </span>
-        </div>
       </div>
     </div>
   );

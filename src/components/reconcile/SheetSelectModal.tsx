@@ -76,16 +76,16 @@ export function SheetSelectModal({
       <div className="space-y-4">
         {/* Gợi ý nhanh nếu tìm thấy sheet khớp tháng */}
         {suggestedSheet && (
-          <div className="p-3 rounded-md border border-[#BFD5E5] bg-[#EDF4F8] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-[#0F3D5E]">
-              <FileSpreadsheet className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+          <div className="p-3.5 rounded-xl border border-[#FDE68A] bg-[#FEF7EC] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[#92400E]">
+              <FileSpreadsheet className="w-4 h-4 shrink-0 text-[#B45309]" strokeWidth={1.85} />
               <span>
                 Phát hiện sheet khớp với <strong>{formatAccountingMonth(accountingMonth)}</strong>:{' '}
-                <strong className="font-mono">{suggestedSheet}</strong>
+                <strong className="font-mono text-[#101828]">{suggestedSheet}</strong>
               </span>
             </div>
             <Button
-              variant="primary"
+              variant="accent"
               size="sm"
               onClick={() => handlePick(suggestedSheet)}
             >
@@ -98,7 +98,7 @@ export function SheetSelectModal({
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+              className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2"
               strokeWidth={1.75}
             />
             <input
@@ -107,7 +107,7 @@ export function SheetSelectModal({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm nhanh tên sheet (ví dụ: 102026, 092026)..."
-              className="w-full h-9 pl-9 pr-3 rounded-md border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D5E] focus:ring-1 focus:ring-[#0F3D5E]"
+              className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#D3CCBE] bg-[#FAF9F5] text-sm text-[#101828] placeholder:text-[#98A2B3] focus:bg-white focus:outline-none focus:border-[#102A43] focus:ring-2 focus:ring-[#102A43]/12"
             />
           </div>
 
@@ -117,14 +117,14 @@ export function SheetSelectModal({
             onClick={() => setReverseOrder((v) => !v)}
             title="Đảo thứ tự hiển thị danh sách sheet"
           >
-            <ArrowDownUp className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <ArrowDownUp className="w-3.5 h-3.5" strokeWidth={1.85} />
             {reverseOrder ? 'Cuối file trước' : 'Đầu file trước'}
           </Button>
         </div>
 
         {/* Lưới danh sách Sheet */}
         {orderedSheets.length === 0 ? (
-          <div className="py-10 text-center text-xs text-slate-500 border border-slate-200 rounded-md bg-slate-50">
+          <div className="py-10 text-center text-xs text-[#667085] border border-[#E5E0D5] rounded-xl bg-[#FAF9F5]">
             Không tìm thấy sheet nào khớp với từ khóa &quot;{search}&quot;.
           </div>
         ) : (
@@ -138,21 +138,21 @@ export function SheetSelectModal({
                   type="button"
                   onClick={() => handlePick(sheet)}
                   className={cn(
-                    'flex items-center justify-between gap-2 px-3 py-2 rounded-md border text-left transition-colors cursor-pointer',
+                    'flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border text-left transition-all cursor-pointer',
                     isSelected
-                      ? 'bg-[#0F3D5E] text-white border-[#0F3D5E]'
+                      ? 'bg-[#102A43] text-white border-[#102A43]'
                       : isSuggested
-                        ? 'bg-[#EDF4F8]/70 text-[#0F3D5E] border-[#BFD5E5] hover:border-[#0F3D5E]'
-                        : 'bg-white text-slate-800 border-slate-200 hover:border-[#0F3D5E] hover:bg-slate-50'
+                        ? 'bg-[#FEF7EC] text-[#92400E] border-[#FDE68A] hover:border-[#B45309]'
+                        : 'bg-white text-[#101828] border-[#E5E0D5] hover:border-[#102A43] hover:bg-[#FAF9F5]'
                   )}
                 >
                   <span className="font-mono text-xs font-medium truncate" title={sheet}>
                     {sheet}
                   </span>
                   {isSelected ? (
-                    <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.25} />
+                    <Check className="w-3.5 h-3.5 shrink-0 text-[#FCD34D]" strokeWidth={2.25} />
                   ) : isSuggested ? (
-                    <Badge tone="brand" className="text-[10px] px-1.5 py-0 shrink-0">
+                    <Badge tone="warning" className="text-[10px] px-1.5 py-0 shrink-0">
                       Gợi ý
                     </Badge>
                   ) : null}

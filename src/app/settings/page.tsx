@@ -121,27 +121,36 @@ export default function SettingsPage() {
   };
 
   if (!hydrated) {
-    return <div className="h-72 rounded-lg border border-slate-200 bg-white animate-pulse" />;
+    return <div className="h-72 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />;
   }
 
   return (
-    <div className="space-y-5 max-w-4xl">
+    <div className="space-y-6 max-w-5xl">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-bold text-[#101828] tracking-tight">
+          Cài đặt & Sao lưu dữ liệu
+        </h2>
+        <p className="text-xs text-[#667085] mt-1">
+          Tuỳ chỉnh quy tắc đối chiếu mặc định và quản lý bản sao lưu cục bộ trên trình duyệt.
+        </p>
+      </div>
+
       {notice && (
-        <div className="p-3.5 rounded-md border border-emerald-200 bg-emerald-50 flex items-center justify-between text-xs text-emerald-800">
+        <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/90 flex items-center justify-between text-xs text-emerald-900">
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" strokeWidth={1.85} />
             {notice}
           </span>
-          <button type="button" onClick={() => setNotice(null)} className="underline cursor-pointer">
+          <button type="button" onClick={() => setNotice(null)} className="font-medium underline cursor-pointer">
             Đóng
           </button>
         </div>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-md border border-red-200 bg-red-50 flex items-center justify-between text-xs text-red-800">
+        <div className="p-3.5 rounded-xl border border-red-200 bg-red-50/90 flex items-center justify-between text-xs text-red-900">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="underline cursor-pointer">
+          <button type="button" onClick={() => setError(null)} className="font-medium underline cursor-pointer">
             Đóng
           </button>
         </div>
@@ -207,19 +216,19 @@ export default function SettingsPage() {
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-[#344054] cursor-pointer">
               <input
                 type="checkbox"
                 checked={checkAmountMismatch}
                 onChange={(e) => setCheckAmountMismatch(e.target.checked)}
-                className="rounded border-slate-300 accent-[#0F3D5E] cursor-pointer"
+                className="rounded border-[#D3CCBE] accent-[#102A43] cursor-pointer"
               />
               Tự động cảnh báo khi số tiền trên Excel lệch so với hoá đơn PDF
             </label>
 
             <div className="pt-2">
               <Button variant="primary" type="submit">
-                <Save className="w-4 h-4" strokeWidth={1.75} />
+                <Save className="w-4 h-4" strokeWidth={1.85} />
                 Lưu cấu hình
               </Button>
             </div>
@@ -231,13 +240,13 @@ export default function SettingsPage() {
       <Card>
         <CardHeader
           title="Sao lưu & Khôi phục dữ liệu (LocalStorage)"
-          description="Vì dữ liệu được lưu trực tiếp trên trình duyệt hiện tại, hãy sao lưu định kỳ ra file JSON để tránh mất dữ liệu khi dọn bộ nhớ trình duyệt hoặc chuyển máy."
+          description="Dữ liệu được lưu trực tiếp trên trình duyệt hiện tại. Nên sao lưu định kỳ ra file JSON để tránh mất dữ liệu khi dọn bộ nhớ hoặc chuyển máy."
         />
         <CardContent className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#ECE8DF]">
             <div>
-              <div className="text-sm font-medium text-slate-900">Xuất bản sao lưu toàn bộ</div>
-              <div className="text-xs text-slate-500 mt-0.5">
+              <div className="text-sm font-semibold text-[#101828]">Xuất bản sao lưu toàn bộ</div>
+              <div className="text-xs text-[#667085] mt-0.5">
                 Bao gồm {invoices.length} hoá đơn, {reconciliationHistory.length} lịch sử đối chiếu
                 và toàn bộ cấu hình.
               </div>
@@ -252,22 +261,22 @@ export default function SettingsPage() {
                 })
               }
             >
-              <Download className="w-4 h-4" strokeWidth={1.75} />
+              <Download className="w-4 h-4" strokeWidth={1.85} />
               Tải file sao lưu (.json)
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#ECE8DF]">
             <div>
-              <div className="text-sm font-medium text-slate-900">Khôi phục từ file sao lưu</div>
-              <div className="flex items-center gap-4 mt-2 text-xs text-slate-700">
+              <div className="text-sm font-semibold text-[#101828]">Khôi phục từ file sao lưu</div>
+              <div className="flex items-center gap-4 mt-2 text-xs text-[#344054]">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
                     name="restoreMode"
                     checked={restoreMode === 'merge'}
                     onChange={() => setRestoreMode('merge')}
-                    className="accent-[#0F3D5E]"
+                    className="accent-[#102A43]"
                   />
                   Gộp thêm vào dữ liệu hiện có
                 </label>
@@ -277,7 +286,7 @@ export default function SettingsPage() {
                     name="restoreMode"
                     checked={restoreMode === 'replace'}
                     onChange={() => setRestoreMode('replace')}
-                    className="accent-[#0F3D5E]"
+                    className="accent-[#102A43]"
                   />
                   Ghi đè toàn bộ
                 </label>
@@ -293,28 +302,28 @@ export default function SettingsPage() {
                 onChange={handleImportFile}
               />
               <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                <Upload className="w-4 h-4" strokeWidth={1.75} />
+                <Upload className="w-4 h-4" strokeWidth={1.85} />
                 Chọn file JSON khôi phục
               </Button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-red-200/80 bg-red-50/40">
             <div>
-              <div className="text-sm font-medium text-slate-900">
+              <div className="text-sm font-semibold text-[#101828]">
                 Dữ liệu mẫu & Khởi tạo lại
               </div>
-              <div className="text-xs text-slate-500 mt-0.5">
+              <div className="text-xs text-[#667085] mt-0.5">
                 Nạp nhanh dữ liệu mẫu để trải nghiệm Dashboard hoặc xóa sạch toàn bộ dữ liệu cục bộ.
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="secondary" onClick={handleLoadDemo}>
-                <Database className="w-4 h-4" strokeWidth={1.75} />
+                <Database className="w-4 h-4" strokeWidth={1.85} />
                 Nạp dữ liệu mẫu
               </Button>
               <Button variant="danger" onClick={handleReset}>
-                <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                <Trash2 className="w-4 h-4" strokeWidth={1.85} />
                 Xóa toàn bộ dữ liệu
               </Button>
             </div>

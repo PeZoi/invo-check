@@ -24,7 +24,7 @@ export function TopBuyersPanel({ buyers, periodTotal }: TopBuyersPanelProps) {
       />
       <CardContent className="flex-1">
         {buyers.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-500">
+          <div className="py-12 text-center text-xs text-[#667085]">
             Chưa có dữ liệu khách hàng trong kỳ này.
           </div>
         ) : (
@@ -32,30 +32,31 @@ export function TopBuyersPanel({ buyers, periodTotal }: TopBuyersPanelProps) {
             {buyers.map((buyer, idx) => {
               const share = periodTotal > 0 ? (buyer.totalAmount / periodTotal) * 100 : 0;
               return (
-                <div key={buyer.buyerName} className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-2 text-xs">
+                <div key={buyer.buyerName} className="space-y-2">
+                  <div className="flex items-start justify-between gap-3 text-xs">
                     <div className="min-w-0">
                       <div
-                        className="font-medium text-slate-900 truncate"
+                        className="font-semibold text-[#101828] truncate leading-snug"
                         title={buyer.buyerName}
                       >
-                        <span className="font-mono text-slate-400 mr-1.5">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
                         {buyer.buyerName}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 pl-5">
-                        {buyer.invoiceCount} hoá đơn · {share.toFixed(1)}%
+                      <div className="text-[11px] text-[#667085] mt-0.5">
+                        {buyer.invoiceCount} hoá đơn · chiếm {share.toFixed(1)}%
                       </div>
                     </div>
-                    <div className="font-mono tabular-nums font-semibold text-slate-900 shrink-0">
+                    <div className="font-mono tabular-nums font-semibold text-[#101828] shrink-0">
                       {formatCurrency(buyer.totalAmount)}
                     </div>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-[#F0EDE6] overflow-hidden">
                     <div
-                      className="h-full bg-[#0F3D5E] rounded-full"
-                      style={{ width: `${Math.max(3, Math.min(100, share))}%` }}
+                      className={
+                        idx === 0
+                          ? 'h-full bg-[#B45309] rounded-full transition-all duration-300'
+                          : 'h-full bg-[#102A43] rounded-full transition-all duration-300'
+                      }
+                      style={{ width: `${Math.max(4, Math.min(100, share))}%` }}
                     />
                   </div>
                 </div>

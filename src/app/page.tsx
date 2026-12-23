@@ -135,40 +135,39 @@ export default function DashboardPage() {
 
   if (!hydrated) {
     return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((k) => (
-            <div key={k} className="h-28 rounded-lg border border-slate-200 bg-white animate-pulse" />
-          ))}
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-5 h-44 rounded-xl bg-[#0F1C2E]/15 animate-pulse" />
+          <div className="lg:col-span-3 h-44 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
+          <div className="lg:col-span-4 h-44 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
         </div>
-        <div className="h-80 rounded-lg border border-slate-200 bg-white animate-pulse" />
+        <div className="h-80 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Khối khởi đầu nhanh khi chưa có dữ liệu */}
       {invoices.length === 0 && (
-        <div className="bg-white border border-slate-200 rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white border border-[#E5E0D5] border-l-4 border-l-[#B45309] rounded-xl p-6 shadow-[0_2px_10px_rgba(16,24,40,0.04)] flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl">
-            <h2 className="text-base font-semibold text-slate-900">
-              Bắt đầu quản lý & đối chiếu hoá đơn cuối tháng
+            <h2 className="text-base font-bold text-[#101828] tracking-tight">
+              Bắt đầu sổ hoá đơn & đối chiếu cuối tháng
             </h2>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-              Tải lên các file hoá đơn PDF của bạn (hỗ trợ cả file nhiều hoá đơn và hoá đơn tràn
-              nhiều trang) để hệ thống tự bóc tách số liệu, thống kê theo tháng và đối chiếu tự động
-              với file Excel của kế toán.
+            <p className="text-xs text-[#475467] mt-1.5 leading-relaxed">
+              Tải lên các file hoá đơn PDF (đơn trang hoặc đa trang) để hệ thống tự bóc tách số liệu,
+              theo dõi doanh số qua các tháng và đối chiếu tự động với file Excel của kế toán.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <Button variant="secondary" size="md" onClick={loadDemoData}>
-              <Database className="w-4 h-4" strokeWidth={1.75} />
+              <Database className="w-4 h-4" strokeWidth={1.85} />
               Nạp dữ liệu mẫu
             </Button>
             <Link href="/invoices?upload=1">
-              <Button variant="primary" size="md">
-                <Upload className="w-4 h-4" strokeWidth={1.75} />
+              <Button variant="accent" size="md">
+                <Upload className="w-4 h-4" strokeWidth={1.85} />
                 Tải PDF hoá đơn đầu tiên
               </Button>
             </Link>
@@ -177,27 +176,29 @@ export default function DashboardPage() {
       )}
 
       {/* Thanh tiêu đề kỳ đang xem */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-            Báo cáo kỳ
-          </span>
-          <h2 className="text-lg font-semibold text-slate-900 mt-0.5">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#101828] tracking-tight">
             {selectedMonth === 'ALL'
-              ? 'Tổng hợp tất cả các tháng'
+              ? 'Tổng hợp toàn bộ các tháng'
               : formatAccountingMonth(selectedMonth)}
           </h2>
+          <p className="text-xs text-[#667085] mt-0.5">
+            {selectedMonth === 'ALL'
+              ? `Theo dõi lũy kế ${kpiStats.invoiceCount} hoá đơn trên toàn bộ lịch sử`
+              : `Số liệu bóc tách từ ${kpiStats.invoiceCount} hoá đơn PDF trong kỳ`}
+          </p>
         </div>
 
         <Link href="/reconcile">
-          <Button variant="secondary" size="md">
-            <FileCheck2 className="w-4 h-4" strokeWidth={1.75} />
+          <Button variant="accent" size="md">
+            <FileCheck2 className="w-4 h-4" strokeWidth={1.85} />
             Đối chiếu Excel tháng này
           </Button>
         </Link>
       </div>
 
-      {/* Hàng 1: 4 Thẻ KPI */}
+      {/* Hàng 1: Dải chỉ số chính bất đối xứng */}
       <KpiStrip
         totalAfterVat={kpiStats.totalAfterVat}
         prevMonthAfterVat={kpiStats.prevMonthAfterVat}

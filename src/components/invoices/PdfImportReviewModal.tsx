@@ -140,9 +140,9 @@ export function PdfImportReviewModal({
       }
     >
       {/* Thanh đặt mốc thời gian chung cho cả đợt */}
-      <div className="mb-4 p-3 rounded-md border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-slate-600">
-          <strong className="text-slate-800">Cột mốc thời gian thêm hoá đơn:</strong> Hoá đơn sẽ
+      <div className="mb-4 p-3.5 rounded-xl border border-[#E5E0D5] bg-[#FAF9F5] flex flex-wrap items-center justify-between gap-3">
+        <div className="text-xs text-[#475467]">
+          <strong className="text-[#101828]">Cột mốc thời gian thêm hoá đơn:</strong> Hoá đơn sẽ
           được tính vào tháng theo mốc ngày giờ này. Bạn có thể áp dụng chung hoặc sửa riêng từng
           dòng.
         </div>
@@ -151,7 +151,7 @@ export function PdfImportReviewModal({
             type="datetime-local"
             value={batchDateTime}
             onChange={(e) => setBatchDateTime(e.target.value)}
-            className="h-8 rounded border border-slate-300 bg-white px-2.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-[#0F3D5E]"
+            className="h-8 rounded-lg border border-[#D3CCBE] bg-white px-2.5 text-xs font-mono text-[#101828] focus:outline-none focus:border-[#102A43]"
           />
           <Button variant="secondary" size="sm" onClick={handleApplyBatchDateTime}>
             Áp dụng tất cả
@@ -162,10 +162,10 @@ export function PdfImportReviewModal({
       <div className={previewDraft ? 'grid grid-cols-1 xl:grid-cols-12 gap-4' : ''}>
         {/* Bảng danh sách hoá đơn vừa tách */}
         <div className={previewDraft ? 'xl:col-span-7 overflow-x-auto' : 'overflow-x-auto'}>
-          <div className="border border-slate-200 rounded-md overflow-hidden">
+          <div className="border border-[#E5E0D5] rounded-xl overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr className="bg-[#FAF9F5] border-b border-[#ECE8DF] text-[#475467]">
                   <th className="py-2.5 px-2.5 w-8 text-center">
                     <input
                       type="checkbox"
@@ -343,10 +343,10 @@ export function PdfImportReviewModal({
                               onClick={() =>
                                 setPreviewDraftId(isPreviewing ? null : draft.tempId)
                               }
-                              className={`p-1.5 rounded border cursor-pointer transition-colors ${
+                              className={`p-1.5 rounded-lg border cursor-pointer transition-colors ${
                                 isPreviewing
-                                  ? 'bg-[#0F3D5E] text-white border-[#0F3D5E]'
-                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                  ? 'bg-[#102A43] text-white border-[#102A43]'
+                                  : 'bg-white text-[#475467] border-[#D3CCBE] hover:bg-[#FAF9F5]'
                               }`}
                             >
                               <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />

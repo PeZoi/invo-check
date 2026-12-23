@@ -160,7 +160,7 @@ export function InvoiceFormDrawer({
           </div>
         )}
 
-        <div className="p-3.5 rounded-md border border-[#BFD5E5] bg-[#EDF4F8]/50 space-y-2">
+        <div className="p-4 rounded-xl border border-[#E5E0D5] border-l-4 border-l-[#102A43] bg-[#FAF9F5] space-y-2">
           <Input
             label="Ngày giờ thêm hoá đơn (Cột mốc tháng)"
             type="datetime-local"
@@ -168,7 +168,7 @@ export function InvoiceFormDrawer({
             onChange={(e) => setAddedAtLocal(e.target.value)}
             required
           />
-          <p className="text-xs text-[#0F3D5E]">
+          <p className="text-xs text-[#102A43]">
             Hoá đơn này sẽ được xếp vào kỳ:{' '}
             <strong>{formatAccountingMonth(derivedMonth)}</strong>
           </p>
@@ -217,8 +217,8 @@ export function InvoiceFormDrawer({
           />
         </div>
 
-        <div className="pt-2 border-t border-slate-200 space-y-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <div className="pt-3 border-t border-[#ECE8DF] space-y-3">
+          <div className="text-xs font-semibold text-[#101828]">
             Giá trị thanh toán (VNĐ)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -252,13 +252,13 @@ export function InvoiceFormDrawer({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">Ghi chú nội bộ</label>
+          <label className="block text-xs font-medium text-[#344054] mb-1.5">Ghi chú nội bộ</label>
           <textarea
             rows={3}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Ghi chú đơn hàng, điều kiện giao hàng hoặc lưu ý đối chiếu..."
-            className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#0F3D5E] focus:ring-1 focus:ring-[#0F3D5E]"
+            className="w-full rounded-lg border border-[#D3CCBE] bg-white px-3 py-2 text-sm text-[#101828] placeholder:text-[#98A2B3] transition-all focus:outline-none focus:border-[#102A43] focus:ring-2 focus:ring-[#102A43]/12"
           />
         </div>
       </form>
