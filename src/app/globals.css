@@ -1,11 +1,17 @@
 @import "tailwindcss";
 
 @theme inline {
+  /* App fonts */
   --font-sans: var(--font-sans-app), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+  /* Landing fonts ("Sổ cái số") */
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  --font-landing-sans: var(--font-be-vietnam-pro), var(--font-sans-app), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-landing-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* App tokens (giữ nguyên để không ảnh hưởng các trang ứng dụng) */
   --color-canvas: #f5f3ee;
-  --color-surface: #ffffff;
   --color-surface-warm: #faf9f5;
   --color-surface-subtle: #edeae2;
   --color-border-subtle: #e5e0d5;
@@ -23,9 +29,30 @@
   --color-accent: #b45309;
   --color-accent-hover: #92400e;
   --color-accent-subtle: #fef7ec;
+
+  /* Landing tokens ("Sổ cái số") */
+  --color-paper: #f6f4ee;
+  --color-surface: #fffdf8;
+  --color-ink: #14211c;
+  --color-muted: #55625b;
+  --color-line: #dcd8cc;
+  --color-ledger: #0f5c45;
+  --color-ledger-soft: #e2efe8;
+  --color-stamp: #b5341f;
+  --color-amber: #8a5700;
+  --color-amber-soft: #fbefd5;
+  --color-lime: #c9f26b;
+
+  /* Shadows & Radii for Landing */
+  --shadow-ledger: 0 1px 2px rgb(20 33 28 / 0.06), 0 24px 48px -24px rgb(20 33 28 / 0.18);
+  --ease-ledger: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   html,
   body {
     background-color: #f5f3ee;
@@ -44,7 +71,186 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ==========================================================================
+   Landing Page — Phong cách "Sổ cái số"
+   ========================================================================== */
+.landing-root {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-landing-sans);
+  overflow-x: clip;
+}
+
+.landing-root * {
+  border-color: var(--color-line);
+}
+
+/* Focus ring 2px màu ledger (lime trên nền tối) */
+.landing-root :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-ledger);
+  outline-offset: 2px;
+}
+
+.landing-root [data-surface="dark"] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-lime);
+  outline-offset: 2px;
+}
+
+/* Đường kẻ ngang sổ kế toán mỗi 32px, opacity 0.35, mờ dần bằng mask */
+.ledger-ruled-bg {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    var(--color-line) 31px,
+    var(--color-line) 32px
+  );
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 40%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 40%, transparent 100%);
+}
+
+/* Thang chữ Landing Page */
+.landing-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.landing-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  line-height: 1.18;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+
+.landing-h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.landing-lead {
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.65;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.landing-body {
+  font-size: 1rem;
+  line-height: 1.7;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.landing-small {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.landing-eyebrow {
+  font-family: var(--font-landing-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  letter-spacing: 0.12em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.landing-btn-text {
+  font-size: 0.9375rem;
+  line-height: 1;
+  letter-spacing: 0;
+  font-weight: 600;
+}
+
+.landing-big-mono {
+  font-family: var(--font-landing-mono);
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Container & nhịp section chuẩn */
+.landing-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 20px;
+}
+
+@media (min-width: 768px) {
+  .landing-container {
+    padding-inline: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .landing-container {
+    padding-inline: 40px;
+  }
+}
+
+.landing-section-space {
+  padding-block: clamp(5rem, 10vw, 9rem);
+}
+
+/* Marquee dải nỗi đau: 40s một vòng, dừng khi hover */
+@keyframes ledger-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.landing-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ledger-marquee 40s linear infinite;
+  will-change: transform;
+}
+
+.landing-marquee-group:hover .landing-marquee-track,
+.landing-marquee-group:focus-within .landing-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Vòng nét đứt xoay chậm cho card Lưu trong trình duyệt */
+@keyframes ledger-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.landing-spin-slow {
+  animation: ledger-spin-slow 24s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .landing-marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .landing-spin-slow {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

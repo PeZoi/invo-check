@@ -80,6 +80,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     storageBytes,
   } = useAppData();
 
+  // Route /landing tự quản lý layout độc lập, không dùng sidebar hay topbar của app
+  if (pathname === '/landing' || pathname?.startsWith('/landing/')) {
+    return <>{children}</>;
+  }
+
   const currentNav =
     NAV_ITEMS.find((item) =>
       item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
