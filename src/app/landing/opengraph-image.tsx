@@ -281,18 +281,11 @@ export default async function Image() {
                     display: 'flex',
                     flexDirection: 'column',
                     alignSelf: 'flex-start',
+                    borderBottom: '4px solid #0F5C45',
+                    paddingBottom: 6,
                   }}
                 >
                   <span style={{ fontStyle: 'italic' }}>khớp từng đồng.</span>
-                  <div
-                    style={{
-                      width: '100%',
-                      height: 4,
-                      backgroundColor: '#0F5C45',
-                      borderRadius: 2,
-                      marginTop: 4,
-                    }}
-                  />
                 </div>
               </div>
 
@@ -468,17 +461,17 @@ export default async function Image() {
               </span>
             </div>
 
-            {/* Con dấu đỏ đóng chéo */}
+            {/* Con dấu đỏ đóng chéo ở khoảng thoáng giữa cột trái và badge phải */}
             <div
               style={{
                 position: 'absolute',
-                right: 26,
-                top: 148,
+                right: 172,
+                top: 162,
                 display: 'flex',
                 padding: '6px 14px',
                 borderRadius: 8,
                 border: '2.5px solid #B5341F',
-                backgroundColor: 'rgba(255, 253, 248, 0.94)',
+                backgroundColor: 'rgba(255, 253, 248, 0.95)',
                 transform: 'rotate(-8deg)',
               }}
             >
