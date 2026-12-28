@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { Database, FileCheck2, Upload } from 'lucide-react';
+import { FileCheck2, Upload } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import { KpiStrip } from '@/components/dashboard/KpiStrip';
 import {
@@ -27,7 +27,6 @@ export default function DashboardPage() {
     reconciliationHistory,
     selectedMonth,
     setSelectedMonth,
-    loadDemoData,
   } = useAppData();
 
   const periodInvoices = useMemo(() => {
@@ -161,10 +160,6 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button variant="secondary" size="md" onClick={loadDemoData}>
-              <Database className="w-4 h-4" strokeWidth={1.85} />
-              Nạp dữ liệu mẫu
-            </Button>
             <Link href="/invoices?upload=1">
               <Button variant="accent" size="md">
                 <Upload className="w-4 h-4" strokeWidth={1.85} />

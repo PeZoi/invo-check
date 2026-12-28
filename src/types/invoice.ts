@@ -69,8 +69,6 @@ export interface AppSettings {
   amountTolerance: number;
   /** Có kiểm tra lệch số tiền khi đối chiếu hay không */
   checkAmountMismatch: boolean;
-  /** Tên người dùng / bộ phận hiển thị trên báo cáo */
-  profileName: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -79,5 +77,4 @@ export const DEFAULT_SETTINGS: AppSettings = {
   amountCompareMode: 'after_vat',
   amountTolerance: 1,
   checkAmountMismatch: true,
-  profileName: 'Kinh doanh',
 };

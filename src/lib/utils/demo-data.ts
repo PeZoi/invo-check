@@ -233,7 +233,6 @@ export function createDemoDataset(): {
     amountCompareMode: 'after_vat',
     amountTolerance: 1,
     checkAmountMismatch: true,
-    profileName: 'VƯƠNG — Kinh doanh',
   };
 
   const history: ReconciliationSummarySnapshot[] = [

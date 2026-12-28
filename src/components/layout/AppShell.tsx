@@ -18,7 +18,7 @@ import {
 import { useAppData } from '@/context/AppDataContext';
 import { MonthSelector } from './MonthSelector';
 import { Button } from '@/components/ui/Button';
-import { downloadBackupJson } from '@/lib/storage/backup';
+import { downloadBackupExcel } from '@/lib/storage/backup';
 import { cn } from '@/lib/utils/cn';
 
 interface NavItem {
@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const storagePercent = Math.min(100, Math.round((storageBytes / (5 * 1024 * 1024)) * 100));
 
   const handleQuickBackup = () => {
-    downloadBackupJson({
+    downloadBackupExcel({
       invoices,
       settings,
       reconciliationHistory,
@@ -207,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="w-full h-8 px-3 rounded-lg border border-white/15 bg-white/6 hover:bg-white/12 text-slate-100 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <Download className="w-3.5 h-3.5 text-[#F59E0B]" strokeWidth={1.85} />
-          Sao lưu JSON nhanh
+          Sao lưu Excel nhanh
         </button>
       </div>
     </div>

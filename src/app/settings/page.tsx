@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Database,
   Download,
   Save,
   Trash2,
@@ -15,7 +14,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
-import { downloadBackupJson, parseBackupJson } from '@/lib/storage/backup';
+import { downloadBackupExcel, parseBackupExcel } from '@/lib/storage/backup';
 
 export default function SettingsPage() {
   const {
@@ -25,14 +24,12 @@ export default function SettingsPage() {
     reconciliationHistory,
     updateSettings,
     importBackup,
-    loadDemoData,
     resetAllData,
   } = useAppData();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [ownerNamesText, setOwnerNamesText] = useState('');
   const [preferredOwnerColumn, setPreferredOwnerColumn] = useState('');
-  const [profileName, setProfileName] = useState('');
   const [compareMode, setCompareMode] = useState<AmountCompareMode>('after_vat');
   const [tolerance, setTolerance] = useState('1');
   const [checkAmountMismatch, setCheckAmountMismatch] = useState(true);
@@ -45,7 +42,6 @@ export default function SettingsPage() {
     if (!hydrated) return;
     setOwnerNamesText(settings.defaultOwnerNames.join(', '));
     setPreferredOwnerColumn(settings.preferredOwnerColumn);
-    setProfileName(settings.profileName);
     setCompareMode(settings.amountCompareMode);
     setTolerance(String(settings.amountTolerance));
     setCheckAmountMismatch(settings.checkAmountMismatch);
@@ -63,7 +59,6 @@ export default function SettingsPage() {
     updateSettings({
       defaultOwnerNames: parsedOwners,
       preferredOwnerColumn: preferredOwnerColumn.trim() || 'Khách hàng của KD',
-      profileName: profileName.trim() || 'Kinh doanh',
       amountCompareMode: compareMode,
       amountTolerance: parsedTolerance,
       checkAmountMismatch,
@@ -78,34 +73,24 @@ export default function SettingsPage() {
     setNotice(null);
 
     try {
-      const text = await file.text();
-      const payload = parseBackupJson(text);
+      const payload = await parseBackupExcel(file);
       importBackup(payload, restoreMode);
+      const historyNote =
+        payload.reconciliationHistory.length > 0
+          ? ` và ${payload.reconciliationHistory.length} lịch sử đối chiếu`
+          : '';
       setNotice(
-        `Đã khôi phục thành công ${payload.invoices.length} hoá đơn (${
+        `Đã khôi phục thành công ${payload.invoices.length} hoá đơn${historyNote} từ file Excel (${
           restoreMode === 'replace' ? 'Ghi đè toàn bộ' : 'Gộp thêm dữ liệu mới'
         }).`
       );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'File sao lưu không hợp lệ.'
+        err instanceof Error ? err.message : 'File sao lưu Excel không hợp lệ.'
       );
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  };
-
-  const handleLoadDemo = () => {
-    if (
-      invoices.length > 0 &&
-      !window.confirm(
-        'Nạp dữ liệu mẫu sẽ thay thế danh sách hiện tại trên trình duyệt. Bạn có muốn tiếp tục?'
-      )
-    ) {
-      return;
-    }
-    loadDemoData();
-    setNotice('Đã nạp dữ liệu mẫu (12 hoá đơn từ Tháng 07/2026 đến Tháng 10/2026).');
   };
 
   const handleReset = () => {
@@ -131,7 +116,7 @@ export default function SettingsPage() {
           Cài đặt & Sao lưu dữ liệu
         </h2>
         <p className="text-xs text-[#667085] mt-1">
-          Tuỳ chỉnh quy tắc đối chiếu mặc định và quản lý bản sao lưu cục bộ trên trình duyệt.
+          Tuỳ chỉnh quy tắc đối chiếu mặc định và quản lý bản sao lưu Excel trên trình duyệt.
         </p>
       </div>
 
@@ -181,13 +166,7 @@ export default function SettingsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Input
-                label="Tên hiển thị cá nhân / bộ phận"
-                value={profileName}
-                onChange={(e) => setProfileName(e.target.value)}
-                placeholder="Ví dụ: VƯƠNG — Kinh doanh"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select
                 label="So sánh số tiền mặc định theo"
                 value={compareMode}
@@ -236,11 +215,11 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Sao lưu & Khôi phục LocalStorage */}
+      {/* Sao lưu & Khôi phục bằng Excel */}
       <Card>
         <CardHeader
-          title="Sao lưu & Khôi phục dữ liệu (LocalStorage)"
-          description="Dữ liệu được lưu trực tiếp trên trình duyệt hiện tại. Nên sao lưu định kỳ ra file JSON để tránh mất dữ liệu khi dọn bộ nhớ hoặc chuyển máy."
+          title="Sao lưu & Khôi phục dữ liệu (Excel)"
+          description="Dữ liệu được lưu trực tiếp trên trình duyệt hiện tại. Nên sao lưu định kỳ ra file Excel (.xlsx) để dễ lưu trữ, xem lại và khôi phục khi dọn bộ nhớ hoặc chuyển máy."
         />
         <CardContent className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#ECE8DF]">
@@ -248,13 +227,13 @@ export default function SettingsPage() {
               <div className="text-sm font-semibold text-[#101828]">Xuất bản sao lưu toàn bộ</div>
               <div className="text-xs text-[#667085] mt-0.5">
                 Bao gồm {invoices.length} hoá đơn, {reconciliationHistory.length} lịch sử đối chiếu
-                và toàn bộ cấu hình.
+                và toàn bộ cấu hình (gồm 3 sheet: HoaDon, LichSuDoiChieu, CaiDat).
               </div>
             </div>
             <Button
               variant="secondary"
               onClick={() =>
-                downloadBackupJson({
+                downloadBackupExcel({
                   invoices,
                   settings,
                   reconciliationHistory,
@@ -262,13 +241,13 @@ export default function SettingsPage() {
               }
             >
               <Download className="w-4 h-4" strokeWidth={1.85} />
-              Tải file sao lưu (.json)
+              Tải file sao lưu (.xlsx)
             </Button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#ECE8DF]">
             <div>
-              <div className="text-sm font-semibold text-[#101828]">Khôi phục từ file sao lưu</div>
+              <div className="text-sm font-semibold text-[#101828]">Khôi phục từ file sao lưu Excel</div>
               <div className="flex items-center gap-4 mt-2 text-xs text-[#344054]">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
@@ -297,13 +276,13 @@ export default function SettingsPage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="application/json,.json"
+                accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                 className="hidden"
                 onChange={handleImportFile}
               />
               <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="w-4 h-4" strokeWidth={1.85} />
-                Chọn file JSON khôi phục
+                Chọn file Excel khôi phục
               </Button>
             </div>
           </div>
@@ -311,22 +290,16 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl border border-red-200/80 bg-red-50/40">
             <div>
               <div className="text-sm font-semibold text-[#101828]">
-                Dữ liệu mẫu & Khởi tạo lại
+                Xóa dữ liệu cục bộ
               </div>
               <div className="text-xs text-[#667085] mt-0.5">
-                Nạp nhanh dữ liệu mẫu để trải nghiệm Dashboard hoặc xóa sạch toàn bộ dữ liệu cục bộ.
+                Xóa sạch toàn bộ hoá đơn, lịch sử đối chiếu và cấu hình trên trình duyệt hiện tại.
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" onClick={handleLoadDemo}>
-                <Database className="w-4 h-4" strokeWidth={1.85} />
-                Nạp dữ liệu mẫu
-              </Button>
-              <Button variant="danger" onClick={handleReset}>
-                <Trash2 className="w-4 h-4" strokeWidth={1.85} />
-                Xóa toàn bộ dữ liệu
-              </Button>
-            </div>
+            <Button variant="danger" onClick={handleReset}>
+              <Trash2 className="w-4 h-4" strokeWidth={1.85} />
+              Xóa toàn bộ dữ liệu
+            </Button>
           </div>
         </CardContent>
       </Card>

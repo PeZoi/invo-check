@@ -14,10 +14,10 @@ import {
   saveSettings,
 } from '@/lib/storage/adapter';
 import type { BackupPayload } from '@/lib/storage/backup';
-import { createDemoDataset } from '@/lib/utils/demo-data';
 import {
   generateId,
   getCurrentAccountingMonth,
+  normalizeInvoiceNo,
   toAccountingMonth,
 } from '@/lib/utils/format';
 
@@ -44,7 +44,6 @@ interface AppDataContextValue {
   updateSettings: (patch: Partial<AppSettings>) => void;
   saveReconciliationSnapshot: (snapshot: Omit<ReconciliationSummarySnapshot, 'id'>) => void;
   importBackup: (payload: BackupPayload, mode: 'replace' | 'merge') => void;
-  loadDemoData: () => void;
   resetAllData: () => void;
 }
 
@@ -259,8 +258,15 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       } else {
         setInvoices((prev) => {
           const existingIds = new Set(prev.map((i) => i.id));
+          const existingMonthNo = new Set(
+            prev.map((i) => `${i.accountingMonth}::${normalizeInvoiceNo(i.invoiceNumber)}`)
+          );
           const merged = [
-            ...payload.invoices.filter((i) => !existingIds.has(i.id)),
+            ...payload.invoices.filter(
+              (i) =>
+                !existingIds.has(i.id) &&
+                !existingMonthNo.has(`${i.accountingMonth}::${normalizeInvoiceNo(i.invoiceNumber)}`)
+            ),
             ...prev,
           ];
           saveInvoices(merged);
@@ -281,18 +287,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     },
     [refreshStorageUsage]
   );
-
-  const loadDemoData = useCallback(() => {
-    const demo = createDemoDataset();
-    setInvoices(demo.invoices);
-    saveInvoices(demo.invoices);
-    setSettings(demo.settings);
-    saveSettings(demo.settings);
-    setReconciliationHistory(demo.history);
-    saveReconciliationHistory(demo.history);
-    setSelectedMonth('2026-10');
-    setTimeout(refreshStorageUsage, 0);
-  }, [refreshStorageUsage]);
 
   const resetAllData = useCallback(() => {
     clearAllStorage();
@@ -320,7 +314,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       saveReconciliationSnapshot,
       importBackup,
-      loadDemoData,
       resetAllData,
     }),
     [
@@ -338,7 +331,6 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       saveReconciliationSnapshot,
       importBackup,
-      loadDemoData,
       resetAllData,
     ]
   );
