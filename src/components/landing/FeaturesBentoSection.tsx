@@ -450,10 +450,16 @@ const FLAP_STATES = [
     Icon: CheckCircle2,
   },
   {
-    key: 'diff',
-    label: 'Lệch',
+    key: 'amount_mismatch',
+    label: 'Lệch tiền',
     className: 'border-amber/25 bg-amber-soft text-amber',
     Icon: AlertTriangle,
+  },
+  {
+    key: 'wrong_owner',
+    label: 'Nhầm người',
+    className: 'border-amber/25 bg-amber-soft text-amber',
+    Icon: UserRoundX,
   },
   {
     key: 'missing',
@@ -463,7 +469,7 @@ const FLAP_STATES = [
   },
 ] as const;
 
-/** Card 6 (4 cột): Ba nhãn Khớp, Lệch, Thiếu lật như bảng sân bay */
+/** Card 6 (4 cột): Bốn nhãn Khớp, Lệch tiền, Nhầm người, Thiếu lật như bảng sân bay */
 function SplitFlapStatusVisual({ reducedMotion }: { reducedMotion: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
@@ -473,24 +479,24 @@ function SplitFlapStatusVisual({ reducedMotion }: { reducedMotion: boolean }) {
     if (reducedMotion || !inView) return;
     const timer = setInterval(() => {
       setTick((prev) => prev + 1);
-    }, 2200);
+    }, 2000);
     return () => clearInterval(timer);
   }, [inView, reducedMotion]);
 
   return (
     <div
       ref={ref}
-      className="flex h-[120px] flex-wrap items-center justify-center gap-2 rounded-[12px] border border-line bg-paper/55 px-3"
+      className="grid min-h-[120px] grid-cols-2 place-items-center gap-2 rounded-[12px] border border-line bg-paper/55 p-3"
     >
       {FLAP_STATES.map((item, idx) => {
-        const isFlippingSlot = !reducedMotion && tick > 0 && tick % 3 === idx;
+        const isFlippingSlot = !reducedMotion && tick > 0 && tick % 4 === idx;
         const Icon = item.Icon;
 
         return (
           <div
             key={item.key}
             style={{ perspective: 400 }}
-            className="relative"
+            className="relative w-full"
           >
             <AnimatePresence mode="wait">
               <motion.div
@@ -508,7 +514,7 @@ function SplitFlapStatusVisual({ reducedMotion }: { reducedMotion: boolean }) {
                 }
                 transition={{ duration: 0.32, ease: LEDGER_EASE }}
                 className={cn(
-                  'relative inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-2 font-landing-mono text-xs font-medium shadow-[0_2px_0_rgb(20_33_28/0.08)]',
+                  'relative flex w-full items-center justify-center gap-1.5 rounded-[8px] border px-2.5 py-2 font-landing-mono text-[11px] font-medium whitespace-nowrap shadow-[0_2px_0_rgb(20_33_28/0.08)]',
                   item.className
                 )}
               >

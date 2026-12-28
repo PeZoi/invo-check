@@ -269,7 +269,7 @@ export const BENTO_CONTENT = {
         {
           status: 'missing',
           title: 'Thiếu hoá đơn',
-          note: 'Có trên PDF nhưng chưa lên sổ',
+          note: 'Có trên PDF nhưng không có trong Excel kế toán',
         },
       ] as const,
     },
