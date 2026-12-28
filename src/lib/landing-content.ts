@@ -59,7 +59,7 @@ export const NAVBAR_CONTENT = {
     { label: 'Câu hỏi', href: '#cau-hoi' },
   ] satisfies NavLinkItem[],
   ctaLabel: 'Mở ứng dụng',
-  ctaHref: '/',
+  ctaHref: '/dashboard',
   openMenuLabel: 'Mở menu điều hướng',
   closeMenuLabel: 'Đóng menu điều hướng',
 } as const;
@@ -378,7 +378,7 @@ export const FOOTER_CONTENT = {
   brandName: 'InvoCheck',
   tagline: 'Sổ hoá đơn & đối chiếu kế toán cuối tháng.',
   links: [
-    { label: 'Tổng quan', href: '/' },
+    { label: 'Tổng quan', href: '/dashboard' },
     { label: 'Quản lý hoá đơn', href: '/invoices' },
     { label: 'Đối chiếu', href: '/reconcile' },
     { label: 'Cài đặt', href: '/settings' },

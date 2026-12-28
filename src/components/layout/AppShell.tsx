@@ -19,6 +19,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { markVisited } from '@/lib/storage/adapter';
 import { downloadBackupExcel } from '@/lib/storage/backup';
 import { applyTheme, loadTheme, type AppTheme } from '@/lib/storage/theme';
 import { cn } from '@/lib/utils/cn';
@@ -33,7 +34,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   {
-    href: '/',
+    href: '/dashboard',
     label: 'Tổng quan',
     shortLabel: 'Tổng quan',
     icon: LayoutDashboard,
@@ -114,8 +115,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleGlobalKey);
   }, []);
 
-  // Route /landing tự quản lý layout độc lập
-  if (pathname === '/landing' || pathname?.startsWith('/landing/')) {
+  // Route "/" (chuyển hướng lần đầu) và "/landing" tự quản lý layout độc lập
+  useEffect(() => {
+    if (pathname && pathname !== '/' && !pathname.startsWith('/landing')) {
+      markVisited();
+    }
+  }, [pathname]);
+
+  if (pathname === '/' || pathname === '/landing' || pathname?.startsWith('/landing/')) {
     return <>{children}</>;
   }
 
@@ -164,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           >
             <Link
-              href="/"
+              href="/dashboard"
               className="flex items-center gap-2.5 min-w-0 group focus-visible:outline-lime"
               title="InvoCheck — Bàn soát sổ"
             >
@@ -229,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
-                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               return (
                 <Link
@@ -376,7 +383,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Mobile Top Bar gọn */}
         <div className="lg:hidden flex items-center justify-between gap-3 px-4 h-14 bg-sidebar-bg text-sidebar-fg border-b border-white/10 shrink-0">
-          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-[8px] bg-ledger-solid text-[#FFFDF8] flex items-center justify-center shrink-0">
               <ReceiptText className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
             </div>
@@ -440,7 +447,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
             {NAV_ITEMS.map((item) => {
               const isActive =
-                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
               const Icon = item.icon;
               return (
                 <Link

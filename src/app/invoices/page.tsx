@@ -15,9 +15,8 @@ import {
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
 import type { DraftInvoice, Invoice } from '@/types/invoice';
-import { extractPagesFromPdf, renderPdfPageToCanvas } from '@/lib/pdf/extractor';
+import { extractPagesFromPdf } from '@/lib/pdf/extractor';
 import { parsePagesIntoDraftInvoices } from '@/lib/pdf/invoice-parser';
-import { saveInvoicePreviewImages } from '@/lib/storage/pdf-preview-cache';
 import { PdfDropzone } from '@/components/invoices/PdfDropzone';
 import { PdfImportReviewModal } from '@/components/invoices/PdfImportReviewModal';
 import { InvoiceTable } from '@/components/invoices/InvoiceTable';
@@ -275,38 +274,7 @@ function InvoicesPageInner() {
     };
   }, [handleFilesSelected, isProcessingPdf]);
 
-  // Render nhẹ tối đa 2 trang đầu của từng hoá đơn PDF vào IndexedDB để xem lại trong ngăn 560px
-  const cachePdfPreviewsInBackground = (
-    savedInvoices: Invoice[],
-    drafts: DraftInvoice[],
-    files: File[]
-  ) => {
-    void (async () => {
-      for (let idx = 0; idx < savedInvoices.length; idx++) {
-        const inv = savedInvoices[idx];
-        const draft = drafts[idx];
-        const file = draft ? files[draft.fileIndex] : undefined;
-        if (!file) continue;
-        try {
-          const pages = (draft.sourcePages || [1]).slice(0, 2);
-          const dataUrls: string[] = [];
-          for (const pageNo of pages) {
-            const canvas = document.createElement('canvas');
-            await renderPdfPageToCanvas(file, pageNo, canvas, 0.9);
-            dataUrls.push(canvas.toDataURL('image/jpeg', 0.72));
-          }
-          if (dataUrls.length > 0) {
-            await saveInvoicePreviewImages(inv.id, dataUrls);
-          }
-        } catch {
-          // Không làm gián đoạn quá trình lưu nếu ảnh xem trước lỗi
-        }
-      }
-    })();
-  };
-
   const handleConfirmImport = (selectedDrafts: DraftInvoice[]) => {
-    const filesSnapshot = [...reviewFiles];
     const saved = addInvoices(
       selectedDrafts.map((d) => ({
         invoiceNumber: d.invoiceNumber.trim(),
@@ -323,8 +291,6 @@ function InvoicesPageInner() {
         sourcePages: d.sourcePages,
       }))
     );
-
-    cachePdfPreviewsInBackground(saved, selectedDrafts, filesSnapshot);
 
     setReviewOpen(false);
     setReviewDrafts([]);

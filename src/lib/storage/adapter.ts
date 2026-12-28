@@ -7,6 +7,7 @@ export const STORAGE_KEYS = {
   settings: 'invocheck:v1:settings',
   reconciliations: 'invocheck:v1:reconciliations',
   lastBackupAt: 'invocheck:v1:lastBackupAt',
+  visited: 'invocheck:v1:visited',
 } as const;
 
 function isBrowser(): boolean {
@@ -110,6 +111,30 @@ export function saveLastBackupAt(iso: string): void {
   try {
     window.localStorage.setItem(STORAGE_KEYS.lastBackupAt, iso);
     window.dispatchEvent(new CustomEvent('invocheck:backup-updated', { detail: iso }));
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn localStorage
+  }
+}
+
+export function hasVisitedBefore(): boolean {
+  if (!isBrowser()) return false;
+  try {
+    if (window.localStorage.getItem(STORAGE_KEYS.visited) === '1') return true;
+    // Người dùng cũ đã từng lưu hoá đơn, cấu hình hoặc lịch sử đối chiếu cũng tính là đã vào trước đó
+    return Boolean(
+      window.localStorage.getItem(STORAGE_KEYS.invoices) ||
+        window.localStorage.getItem(STORAGE_KEYS.settings) ||
+        window.localStorage.getItem(STORAGE_KEYS.reconciliations)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function markVisited(): void {
+  if (!isBrowser()) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.visited, '1');
   } catch {
     // Bỏ qua nếu trình duyệt chặn localStorage
   }

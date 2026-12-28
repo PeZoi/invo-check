@@ -124,7 +124,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         sublabel: 'Xem tiến độ tháng, tổng doanh số & xu hướng 6 tháng',
         icon: LayoutDashboard,
         onSelect: () => {
-          router.push('/');
+          router.push('/dashboard');
           onClose();
         },
       },
