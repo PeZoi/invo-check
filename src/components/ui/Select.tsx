@@ -60,6 +60,7 @@ export function Select({
   ariaLabel,
 }: SelectProps) {
   const generatedId = useId();
+  const listboxId = `${generatedId}-listbox`;
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -207,7 +208,7 @@ export function Select({
       {label && (
         <label
           htmlFor={generatedId}
-          className="block text-xs font-medium text-slate-700 mb-1"
+          className="block text-[13px] font-medium text-ink mb-1.5"
         >
           {label}
         </label>
@@ -219,6 +220,7 @@ export function Select({
         type="button"
         role="combobox"
         aria-expanded={open}
+        aria-controls={listboxId}
         aria-haspopup="listbox"
         aria-label={ariaLabel || label}
         disabled={disabled}
@@ -231,27 +233,27 @@ export function Select({
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          'w-full inline-flex items-center justify-between gap-2 rounded-lg border bg-white text-left transition-all cursor-pointer select-none focus:outline-none shadow-[0_1px_2px_rgba(16,24,40,0.03)]',
-          size === 'sm' ? 'h-8 px-2.5 text-xs' : 'h-9 px-3 text-[13px]',
+          'w-full inline-flex items-center justify-between gap-2 rounded-[8px] border bg-surface text-left transition-colors cursor-pointer select-none focus:outline-none shadow-[0_1px_2px_rgb(20_33_28/0.03)]',
+          size === 'sm' ? 'h-9 sm:h-8 px-2.5 text-[13px]' : 'h-11 sm:h-10 px-3 text-[14px]',
           open
-            ? 'border-[#102A43] ring-2 ring-[#102A43]/15'
+            ? 'border-ledger ring-2 ring-ledger/15'
             : error
-              ? 'border-red-400 hover:border-red-500'
-              : 'border-[#D3CCBE] hover:border-[#B8B09E] hover:bg-[#FAF9F5]',
-          disabled && 'bg-[#FAF9F5] text-slate-400 cursor-not-allowed hover:border-[#D3CCBE] hover:bg-[#FAF9F5]',
+              ? 'border-stamp hover:border-stamp'
+              : 'border-line-strong hover:border-ink/40 hover:bg-paper',
+          disabled && 'bg-paper text-muted/60 cursor-not-allowed hover:border-line-strong hover:bg-paper',
           triggerClassName
         )}
       >
         <span className="flex items-center gap-2 min-w-0 flex-1">
           {leadingIcon && (
-            <span className="text-slate-500 shrink-0 flex items-center" aria-hidden="true">
+            <span className="text-muted shrink-0 flex items-center" aria-hidden="true">
               {leadingIcon}
             </span>
           )}
           <span
             className={cn(
               'truncate font-medium',
-              selectedOption ? 'text-slate-900' : 'text-slate-400 font-normal'
+              selectedOption ? 'text-ink' : 'text-muted/70 font-normal'
             )}
           >
             {selectedOption ? selectedOption.label : placeholder}
@@ -260,8 +262,8 @@ export function Select({
 
         <ChevronDown
           className={cn(
-            'w-3.5 h-3.5 text-slate-500 shrink-0 transition-transform duration-150',
-            open && 'rotate-180 text-[#0F3D5E]'
+            'w-4 h-4 text-muted shrink-0 transition-transform duration-150',
+            open && 'rotate-180 text-ledger'
           )}
           strokeWidth={2}
           aria-hidden="true"
@@ -269,9 +271,9 @@ export function Select({
       </button>
 
       {error ? (
-        <p className="mt-1 text-xs text-red-600">{error}</p>
+        <p className="mt-1 text-[13px] text-stamp">{error}</p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-slate-500">{hint}</p>
+        <p className="mt-1 text-[13px] text-muted">{hint}</p>
       ) : null}
 
       {open &&
@@ -280,6 +282,7 @@ export function Select({
         createPortal(
           <div
             ref={menuRef}
+            id={listboxId}
             role="listbox"
             onKeyDown={handleKeyDown}
             style={{
@@ -289,13 +292,13 @@ export function Select({
               left: menuPos.left,
               width: menuPos.width,
             }}
-            className="z-[70] rounded-xl border border-[#D3CCBE] bg-white shadow-[0_12px_32px_-6px_rgba(15,28,46,0.16)] overflow-hidden"
+            className="z-[70] rounded-[12px] border border-line-strong bg-surface shadow-[0_12px_32px_-8px_rgb(20_33_28/0.18)] overflow-hidden"
           >
             {shouldShowSearch && (
-              <div className="p-2 border-b border-[#ECE8DF] bg-[#FAF9F5]">
+              <div className="p-2 border-b border-line bg-paper">
                 <div className="relative">
                   <Search
-                    className="w-3.5 h-3.5 text-[#667085] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-3.5 h-3.5 text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     strokeWidth={1.75}
                   />
                   <input
@@ -307,7 +310,7 @@ export function Select({
                       setHighlightedIndex(0);
                     }}
                     placeholder={searchPlaceholder}
-                    className="w-full h-7 pl-8 pr-2.5 rounded-md border border-[#D3CCBE] bg-white text-xs text-[#101828] placeholder:text-[#98A2B3] focus:outline-none focus:border-[#102A43]"
+                    className="w-full h-8 pl-8 pr-2.5 rounded-[8px] border border-line-strong bg-surface text-[13px] text-ink placeholder:text-muted/65 focus:outline-none focus:border-ledger"
                   />
                 </div>
               </div>
@@ -315,7 +318,7 @@ export function Select({
 
             <div className="max-h-64 overflow-y-auto p-1">
               {filteredOptions.length === 0 ? (
-                <div className="py-5 px-3 text-center text-xs text-[#667085]">
+                <div className="py-5 px-3 text-center text-[13px] text-muted">
                   Không tìm thấy mục phù hợp
                 </div>
               ) : (
@@ -333,27 +336,27 @@ export function Select({
                       onMouseEnter={() => setHighlightedIndex(idx)}
                       onClick={() => handleSelectOption(opt)}
                       className={cn(
-                        'w-full flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors cursor-pointer',
-                        size === 'sm' ? 'text-xs' : 'text-[13px]',
+                        'w-full flex items-center justify-between gap-2.5 rounded-[8px] px-2.5 py-2 text-left transition-colors cursor-pointer',
+                        size === 'sm' ? 'text-[13px]' : 'text-[14px]',
                         isSelected
-                          ? 'bg-[#EEF3F7] text-[#102A43] font-semibold'
+                          ? 'bg-ledger-soft text-ledger font-semibold'
                           : isHighlighted
-                            ? 'bg-[#F5F3EE] text-[#101828]'
-                            : 'text-[#344054] hover:bg-[#F5F3EE]',
+                            ? 'bg-paper text-ink'
+                            : 'text-ink hover:bg-paper',
                         opt.disabled && 'opacity-45 cursor-not-allowed hover:bg-transparent'
                       )}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="truncate leading-snug">{opt.label}</div>
                         {opt.description && (
-                          <div className="text-[11px] font-normal text-[#667085] truncate mt-0.5">
+                          <div className="text-[12px] font-normal text-muted truncate mt-0.5">
                             {opt.description}
                           </div>
                         )}
                       </div>
                       {isSelected && (
                         <Check
-                          className="w-3.5 h-3.5 text-[#B45309] shrink-0"
+                          className="w-4 h-4 text-ledger shrink-0"
                           strokeWidth={2.25}
                         />
                       )}

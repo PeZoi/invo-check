@@ -1,31 +1,33 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { MotionConfig, motion } from 'motion/react';
 import {
   Download,
   FileCheck2,
   FileText,
   HardDrive,
   LayoutDashboard,
-  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   ReceiptText,
+  Search,
   Settings2,
-  Upload,
-  X,
+  Sun,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
-import { MonthSelector } from './MonthSelector';
-import { Button } from '@/components/ui/Button';
 import { downloadBackupExcel } from '@/lib/storage/backup';
+import { applyTheme, loadTheme, type AppTheme } from '@/lib/storage/theme';
 import { cn } from '@/lib/utils/cn';
+import { CommandPalette } from './CommandPalette';
 
 interface NavItem {
   href: string;
   label: string;
-  title: string;
-  description: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
@@ -33,32 +35,31 @@ const NAV_ITEMS: NavItem[] = [
   {
     href: '/',
     label: 'Tổng quan',
-    title: 'Tổng quan Doanh số & Hoá đơn',
-    description: 'Thống kê tổng hợp theo tháng, xu hướng và trạng thái đối chiếu kế toán',
+    shortLabel: 'Tổng quan',
     icon: LayoutDashboard,
   },
   {
     href: '/invoices',
     label: 'Quản lý hoá đơn',
-    title: 'Quản lý Hoá đơn PDF',
-    description: 'Tải lên hoá đơn PDF đơn/đa trang, quản lý theo mốc thời gian và chỉnh sửa',
+    shortLabel: 'Hoá đơn',
     icon: FileText,
   },
   {
     href: '/reconcile',
     label: 'Đối chiếu cuối tháng',
-    title: 'Đối chiếu Excel Kế toán',
-    description: 'Tải file tổng hợp nhiều sheet, phát hiện thiếu, nhầm người hoặc lệch số tiền',
+    shortLabel: 'Đối chiếu',
     icon: FileCheck2,
   },
   {
     href: '/settings',
     label: 'Cài đặt & Sao lưu',
-    title: 'Cài đặt & Quản lý Dữ liệu',
-    description: 'Thiết lập tên chủ sở hữu, quy tắc đối chiếu và sao lưu localStorage',
+    shortLabel: 'Cài đặt',
     icon: Settings2,
   },
 ];
+
+const SIDEBAR_STORAGE_KEY = 'invocheck:ui:sidebarCollapsed';
+const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -68,27 +69,67 @@ function formatBytes(bytes: number): string {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [theme, setTheme] = useState<AppTheme>('light');
 
   const {
     invoices,
     settings,
     reconciliationHistory,
     selectedMonth,
-    setSelectedMonth,
-    availableMonths,
     storageBytes,
   } = useAppData();
 
-  // Route /landing tự quản lý layout độc lập, không dùng sidebar hay topbar của app
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === '1') setSidebarCollapsed(true);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn localStorage
+    }
+    const initialTheme = loadTheme();
+    setTheme(initialTheme);
+    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
+
+    const handleThemeEvent = () => setTheme(loadTheme());
+    window.addEventListener('invocheck:theme-updated', handleThemeEvent);
+    return () => window.removeEventListener('invocheck:theme-updated', handleThemeEvent);
+  }, []);
+
+  const toggleTheme = () => {
+    const next: AppTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
+  };
+
+  useEffect(() => {
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, []);
+
+  // Route /landing tự quản lý layout độc lập
   if (pathname === '/landing' || pathname?.startsWith('/landing/')) {
     return <>{children}</>;
   }
 
-  const currentNav =
-    NAV_ITEMS.find((item) =>
-      item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
-    ) || NAV_ITEMS[0];
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Bỏ qua
+      }
+      return next;
+    });
+  };
 
   const monthInvoiceCount =
     selectedMonth === 'ALL'
@@ -105,186 +146,329 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const renderSidebarContent = () => (
-    <div className="flex flex-col h-full bg-[#0F1C2E] text-slate-200">
-      {/* Brand Header */}
-      <div className="h-16 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
-        <Link href="/" className="flex items-center gap-3 min-w-0 group">
-          <div className="w-9 h-9 rounded-lg bg-[#D97706] text-white flex items-center justify-center shrink-0 shadow-[0_2px_10px_rgba(217,119,6,0.35)] transition-transform duration-150 group-hover:scale-[1.03]">
-            <ReceiptText className="w-4.5 h-4.5" strokeWidth={2} aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-[15px] font-bold text-white leading-tight tracking-tight truncate">
-              InvoCheck
-            </div>
-            <div className="text-[11px] text-slate-400 leading-tight truncate mt-0.5">
-              Sổ hoá đơn & Đối chiếu
-            </div>
-          </div>
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-label="Đóng thanh điều hướng"
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+  return (
+    <MotionConfig reducedMotion="user" transition={{ ease: LEDGER_EASE }}>
+      <div className="min-h-screen flex flex-col lg:flex-row bg-paper text-ink">
+        {/* Desktop Sidebar: 240px, thu gọn còn 72px, nền màu mực sâu cố định */}
+        <aside
+          className={cn(
+            'hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-sidebar-bg text-sidebar-fg border-r border-white/10 z-30 transition-[width] duration-200',
+            sidebarCollapsed ? 'w-[72px]' : 'w-[240px]'
+          )}
         >
-          <X className="w-4 h-4" strokeWidth={1.75} />
-        </button>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-5 space-y-1.5 overflow-y-auto" aria-label="Điều hướng chính">
-        {NAV_ITEMS.map((item) => {
-          const isActive =
-            item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
+          {/* Brand + Nút thu gọn */}
+          <div
+            className={cn(
+              'h-16 flex items-center border-b border-white/10 shrink-0',
+              sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+            )}
+          >
             <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                'relative flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-[14px] font-medium transition-colors',
-                isActive
-                  ? 'bg-white/12 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                  : 'text-slate-300 hover:bg-white/6 hover:text-white'
-              )}
+              href="/"
+              className="flex items-center gap-2.5 min-w-0 group focus-visible:outline-lime"
+              title="InvoCheck — Bàn soát sổ"
             >
-              {isActive && (
-                <span
-                  className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#F59E0B]"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="flex items-center gap-3 min-w-0">
-                <Icon
-                  className={cn(
-                    'w-4 h-4 shrink-0 transition-colors',
-                    isActive ? 'text-[#F59E0B]' : 'text-slate-400'
-                  )}
-                  strokeWidth={1.85}
-                />
-                <span className="truncate">{item.label}</span>
-              </span>
-              {item.href === '/invoices' && (
-                <span
-                  className={cn(
-                    'text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded-md',
-                    isActive
-                      ? 'bg-[#F59E0B]/20 text-[#FCD34D] font-semibold'
-                      : 'bg-white/8 text-slate-300'
-                  )}
-                >
-                  {monthInvoiceCount}
-                </span>
+              <div className="w-9 h-9 rounded-[8px] bg-ledger-solid text-[#FFFDF8] flex items-center justify-center shrink-0">
+                <ReceiptText className="w-5 h-5" strokeWidth={1.9} aria-hidden="true" />
+              </div>
+              {!sidebarCollapsed && (
+                <div className="min-w-0">
+                  <div className="text-[15px] font-semibold text-sidebar-fg leading-tight tracking-tight truncate">
+                    InvoCheck
+                  </div>
+                  <div className="text-[11px] text-sidebar-fg/65 leading-tight truncate mt-0.5">
+                    Bàn soát sổ hoá đơn
+                  </div>
+                </div>
               )}
             </Link>
-          );
-        })}
-      </nav>
 
-      {/* Storage & Backup Footer */}
-      <div className="p-4 border-t border-white/10 bg-[#0B1523] space-y-3 shrink-0">
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="inline-flex items-center gap-1.5 text-slate-300 font-medium">
-              <HardDrive className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
-              Bộ nhớ trình duyệt
-            </span>
-            <span className="font-mono tabular-nums text-[11px] text-slate-400">
-              {formatBytes(storageBytes)}
-            </span>
-          </div>
-          <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full bg-[#F59E0B] rounded-full transition-all duration-300"
-              style={{ width: `${Math.max(storageBytes > 0 ? 5 : 0, storagePercent)}%` }}
-            />
-          </div>
-          <p className="text-[11px] text-slate-400 leading-snug">
-            Đang lưu cục bộ {invoices.length} hoá đơn.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleQuickBackup}
-          className="w-full h-8 px-3 rounded-lg border border-white/15 bg-white/6 hover:bg-white/12 text-slate-100 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-        >
-          <Download className="w-3.5 h-3.5 text-[#F59E0B]" strokeWidth={1.85} />
-          Sao lưu Excel nhanh
-        </button>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="min-h-screen flex bg-[#F5F3EE] text-[#101828]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen shadow-[2px_0_16px_rgba(15,28,46,0.08)] z-40">
-        {renderSidebarContent()}
-      </aside>
-
-      {/* Mobile Sidebar Overlay */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 max-w-[82vw] h-full shadow-2xl">
-            {renderSidebarContent()}
-          </div>
-          <div
-            className="flex-1 bg-[#0F1C2E]/50 backdrop-blur-[2px]"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-        </div>
-      )}
-
-      {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Utility Bar */}
-        <header className="sticky top-0 z-30 h-16 bg-[#F5F3EE]/90 backdrop-blur-md border-b border-[#E5E0D5] px-4 lg:px-8 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Mở thanh điều hướng"
-              className="lg:hidden p-2 rounded-lg text-[#101828] hover:bg-[#EDEAE2] cursor-pointer"
-            >
-              <Menu className="w-5 h-5" strokeWidth={1.85} />
-            </button>
-            <div className="min-w-0">
-              <h1 className="text-[15px] sm:text-base font-bold text-[#101828] truncate tracking-tight">
-                {currentNav.title}
-              </h1>
-              <p className="hidden md:block text-xs text-[#667085] truncate">
-                {currentNav.description}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <MonthSelector
-              value={selectedMonth}
-              onChange={setSelectedMonth}
-              months={availableMonths}
-              allowAll={pathname !== '/reconcile'}
-            />
-            {pathname !== '/invoices' && (
-              <Link href="/invoices?upload=1">
-                <Button variant="primary" size="md">
-                  <Upload className="w-4 h-4" strokeWidth={1.85} />
-                  <span className="hidden sm:inline">Tải PDF hoá đơn</span>
-                </Button>
-              </Link>
+            {!sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label="Thu gọn thanh bên"
+                title="Thu gọn thanh bên"
+                className="p-1.5 rounded-[8px] text-sidebar-fg/65 hover:text-sidebar-fg hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <PanelLeftClose className="w-4 h-4" strokeWidth={1.85} />
+              </button>
             )}
           </div>
-        </header>
 
-        {/* Page Container */}
-        <main className="flex-1 px-4 py-6 lg:px-8 lg:py-7 max-w-[1560px] w-full mx-auto">
-          {children}
-        </main>
+          {/* Nút tìm nhanh Ctrl/Cmd + K */}
+          <div className="pt-4 pb-2 px-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Mở bảng lệnh tìm nhanh (Ctrl+K)"
+              title="Tìm nhanh (Ctrl+K)"
+              className={cn(
+                'w-full h-10 rounded-[8px] border border-white/15 bg-white/6 hover:bg-white/12 text-sidebar-fg/80 hover:text-sidebar-fg transition-colors cursor-pointer flex items-center',
+                sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3 gap-2'
+              )}
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <Search className="w-4 h-4 shrink-0 text-sidebar-fg/70" strokeWidth={1.85} />
+                {!sidebarCollapsed && (
+                  <span className="text-[13px] truncate">Tìm nhanh...</span>
+                )}
+              </span>
+              {!sidebarCollapsed && (
+                <kbd className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/10 text-sidebar-fg/70">
+                  Ctrl K
+                </kbd>
+              )}
+            </button>
+          </div>
+
+          {/* Navigation với nền trượt spring 500/40 */}
+          <nav
+            className="flex-1 px-3 py-2 space-y-1 overflow-y-auto"
+            aria-label="Điều hướng chính"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'relative flex items-center rounded-[8px] h-10 text-[14px] font-medium transition-colors',
+                    sidebarCollapsed ? 'justify-center px-0' : 'justify-between px-3 gap-2.5',
+                    isActive
+                      ? 'text-[#FFFDF8]'
+                      : 'text-sidebar-fg/75 hover:text-sidebar-fg hover:bg-white/6'
+                  )}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="sidebar-active-pill"
+                      transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                      className="absolute inset-0 rounded-[8px] bg-ledger-solid"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      'relative z-10 flex items-center min-w-0',
+                      sidebarCollapsed ? 'justify-center' : 'gap-2.5'
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        'w-4 h-4 shrink-0',
+                        isActive ? 'text-[#FFFDF8]' : 'text-sidebar-fg/70'
+                      )}
+                      strokeWidth={1.9}
+                    />
+                    {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                  </span>
+                  {!sidebarCollapsed && item.href === '/invoices' && (
+                    <span
+                      className={cn(
+                        'relative z-10 font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-[6px]',
+                        isActive
+                          ? 'bg-white/20 text-[#FFFDF8] font-medium'
+                          : 'bg-white/10 text-sidebar-fg/80'
+                      )}
+                    >
+                      {monthInvoiceCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Footer bộ nhớ, chuyển Sáng/Tối & sao lưu */}
+          <div className="p-3 border-t border-white/10 space-y-2.5 shrink-0">
+            {sidebarCollapsed ? (
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
+                  title={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối'}
+                  className="w-10 h-10 rounded-[8px] text-sidebar-fg/75 hover:text-sidebar-fg hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="w-4 h-4" strokeWidth={1.85} />
+                  ) : (
+                    <Moon className="w-4 h-4" strokeWidth={1.85} />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickBackup}
+                  aria-label="Sao lưu Excel nhanh"
+                  title={`Sao lưu Excel nhanh (${invoices.length} HĐ · ${formatBytes(storageBytes)})`}
+                  className="w-10 h-10 rounded-[8px] border border-white/15 bg-white/6 hover:bg-white/14 text-sidebar-fg flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.85} />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  aria-label="Mở rộng thanh bên"
+                  title="Mở rộng thanh bên"
+                  className="w-10 h-10 rounded-[8px] text-sidebar-fg/70 hover:text-sidebar-fg hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <PanelLeftOpen className="w-4 h-4" strokeWidth={1.85} />
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1.5 px-1">
+                  <div className="flex items-center justify-between text-[12px]">
+                    <span className="inline-flex items-center gap-1.5 text-sidebar-fg/80">
+                      <HardDrive className="w-3.5 h-3.5 text-sidebar-fg/60" strokeWidth={1.75} />
+                      Bộ nhớ cục bộ
+                    </span>
+                    <span className="font-mono tabular-nums text-[11px] text-sidebar-fg/70">
+                      {formatBytes(storageBytes)}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
+                    <div
+                      className="h-full bg-lime rounded-full transition-all duration-300"
+                      style={{ width: `${Math.max(storageBytes > 0 ? 4 : 0, storagePercent)}%` }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-sidebar-fg/65">
+                    {invoices.length} hoá đơn lưu trên trình duyệt
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleQuickBackup}
+                    className="flex-1 h-9 px-3 rounded-[8px] border border-white/18 bg-white/8 hover:bg-white/15 text-sidebar-fg text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
+                    Sao lưu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    aria-label={
+                      theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'
+                    }
+                    title={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối (làm khuya)'}
+                    className="w-9 h-9 rounded-[8px] border border-white/18 bg-white/8 hover:bg-white/15 text-sidebar-fg inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    {theme === 'dark' ? (
+                      <Sun className="w-4 h-4" strokeWidth={1.85} />
+                    ) : (
+                      <Moon className="w-4 h-4" strokeWidth={1.85} />
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </aside>
+
+        {/* Mobile Top Bar gọn */}
+        <div className="lg:hidden flex items-center justify-between gap-3 px-4 h-14 bg-sidebar-bg text-sidebar-fg border-b border-white/10 shrink-0">
+          <Link href="/" className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-[8px] bg-ledger-solid text-[#FFFDF8] flex items-center justify-center shrink-0">
+              <ReceiptText className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            </div>
+            <span className="text-[15px] font-semibold tracking-tight text-sidebar-fg truncate">
+              InvoCheck
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Tìm nhanh hoá đơn hoặc lệnh"
+              className="h-9 px-2.5 rounded-[8px] border border-white/18 bg-white/8 text-sidebar-fg text-[13px] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Search className="w-4 h-4" strokeWidth={1.85} />
+              <span>Tìm</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối'}
+              className="h-9 w-9 rounded-[8px] border border-white/18 bg-white/8 text-sidebar-fg inline-flex items-center justify-center cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4" strokeWidth={1.85} />
+              ) : (
+                <Moon className="w-4 h-4" strokeWidth={1.85} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleQuickBackup}
+              aria-label="Sao lưu Excel nhanh"
+              className="h-9 w-9 rounded-[8px] border border-white/18 bg-white/8 text-sidebar-fg inline-flex items-center justify-center cursor-pointer"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.85} />
+            </button>
+          </div>
+        </div>
+
+        {/* Main Content Area — rộng tối đa 1360px, căn giữa, không có header sticky đè nội dung */}
+        <div className="flex-1 min-w-0 flex flex-col">
+          <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-10">
+            <motion.div
+              key={pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: LEDGER_EASE }}
+            >
+              {children}
+            </motion.div>
+          </main>
+        </div>
+
+        {/* Mobile Bottom Navigation — 4 mục cố định dưới đáy */}
+        <nav
+          aria-label="Điều hướng di động"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line shadow-[0_-4px_16px_rgb(20_33_28/0.06)]"
+        >
+          <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={cn(
+                    'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+                    isActive ? 'text-ledger font-semibold' : 'text-muted'
+                  )}
+                >
+                  {isActive && (
+                    <span
+                      className="absolute top-0 inset-x-4 h-[2px] rounded-b-full bg-ledger"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon className="w-5 h-5" strokeWidth={isActive ? 2.1 : 1.75} />
+                  <span className="truncate max-w-full px-1">{item.shortLabel}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Bảng lệnh Ctrl/Cmd + K */}
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       </div>
-    </div>
+    </MotionConfig>
   );
 }

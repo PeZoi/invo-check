@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { AppDataProvider } from '@/context/AppDataContext';
 import { AppShell } from '@/components/layout/AppShell';
@@ -11,10 +11,10 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-jetbrains-mono',
+  weight: ['400', '500', '600'],
+  variable: '--font-ibm-plex-mono-app',
   display: 'swap',
 });
 
@@ -32,11 +32,11 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`}
+      className={`${beVietnamPro.variable} ${ibmPlexMono.variable}`}
       suppressHydrationWarning
     >
       <body
-        className="antialiased bg-[#F5F3EE] text-[#101828]"
+        className="antialiased bg-paper text-ink"
         suppressHydrationWarning
       >
         <AppDataProvider>

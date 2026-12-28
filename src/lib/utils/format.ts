@@ -132,6 +132,47 @@ export function formatCompactCurrency(amount: number): string {
 }
 
 /**
+ * Kiểm tra chuỗi kỳ hoá đơn hợp lệ theo định dạng "YYYY-MM" (tháng 01..12).
+ */
+export function isValidAccountingMonth(ym?: string | null): ym is string {
+  if (!ym) return false;
+  const m = ym.trim().match(/^(\d{4})-(\d{2})$/);
+  if (!m) return false;
+  const month = Number.parseInt(m[2], 10);
+  return month >= 1 && month <= 12;
+}
+
+/**
+ * Lấy kỳ tháng "YYYY-MM" từ ngày lập trên hoá đơn ("YYYY-MM-DD" hoặc "dd/mm/yyyy").
+ * Trả về null nếu không hợp lệ.
+ */
+export function toAccountingMonthFromInvoiceDate(invoiceDate?: string | null): string | null {
+  if (!invoiceDate) return null;
+  const trimmed = invoiceDate.trim();
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/);
+  if (isoMatch) {
+    const candidate = `${isoMatch[1]}-${isoMatch[2]}`;
+    return isValidAccountingMonth(candidate) ? candidate : null;
+  }
+  const vnMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (vnMatch) {
+    const candidate = `${vnMatch[3]}-${vnMatch[2].padStart(2, '0')}`;
+    return isValidAccountingMonth(candidate) ? candidate : null;
+  }
+  return null;
+}
+
+/**
+ * Suy ra kỳ hoá đơn mặc định: ưu tiên ngày lập trên hoá đơn (invoiceDate),
+ * nếu không có ngày lập thì fallback về ngày thêm (addedAt).
+ */
+export function deriveAccountingMonth(invoiceDate?: string | null, addedAt?: string | null): string {
+  const fromInvoice = toAccountingMonthFromInvoiceDate(invoiceDate);
+  if (fromInvoice) return fromInvoice;
+  return toAccountingMonth(addedAt || new Date().toISOString());
+}
+
+/**
  * Lấy kỳ tháng "YYYY-MM" theo múi giờ máy người dùng từ một chuỗi ISO datetime.
  */
 export function toAccountingMonth(isoDate: string): string {
@@ -218,4 +259,18 @@ export function generateId(): string {
     return crypto.randomUUID();
   }
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Cắt tên file dài ở giữa và giữ nguyên phần đuôi (ví dụ: "HoaDon_Thang10...0009395.pdf").
+ */
+export function truncateMiddleFileName(fileName: string, maxLength = 28): string {
+  if (!fileName || fileName.length <= maxLength) return fileName;
+  const dotIdx = fileName.lastIndexOf('.');
+  const hasExt = dotIdx > 0 && fileName.length - dotIdx <= 6;
+  const ext = hasExt ? fileName.slice(dotIdx) : '';
+  const tailLen = Math.max(ext.length + 5, Math.floor((maxLength - 1) * 0.42));
+  const headLen = Math.max(6, maxLength - 1 - tailLen);
+  if (headLen + tailLen + 1 >= fileName.length) return fileName;
+  return `${fileName.slice(0, headLen)}…${fileName.slice(-tailLen)}`;
 }

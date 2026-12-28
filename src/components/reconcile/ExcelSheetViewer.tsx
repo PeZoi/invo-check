@@ -18,12 +18,12 @@ const ROW_HEIGHT = 36;
 const OVERSCAN = 10;
 
 const STATUS_ROW_BG: Record<ReconciliationStatus, string> = {
-  matched: 'bg-[#ECFDF5]/60',
-  wrong_owner: 'bg-[#FEF2F2]',
-  amount_mismatch: 'bg-[#FFFBEB]',
+  matched: 'bg-ledger-soft/55',
+  wrong_owner: 'bg-stamp-soft',
+  amount_mismatch: 'bg-amber-soft/80',
   missing_in_excel: '',
-  extra_in_excel: 'bg-[#EFF6FF]/70',
-  duplicate_in_excel: 'bg-[#FFFBEB]',
+  extra_in_excel: 'bg-blue-soft/65',
+  duplicate_in_excel: 'bg-amber-soft/80',
 };
 
 const STATUS_TONE: Record<ReconciliationStatus, BadgeTone> = {
@@ -127,9 +127,10 @@ export function ExcelSheetViewer({
 
   const visibleRows = useMemo(() => {
     const q = normalizeVietnamese(deferredQuery);
-    const out: typeof sheetData.rows = [];
-    for (let i = 0; i < sheetData.rows.length; i++) {
-      const row = sheetData.rows[i];
+    const rows = sheetData.rows;
+    const out: typeof rows = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
       if (onlyRelated && !excelRowStatusMap[row.excelRowNumber]) {
         continue;
       }
@@ -166,21 +167,21 @@ export function ExcelSheetViewer({
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-[60] bg-white flex flex-col'
-          : 'bg-white border border-[#E5E0D5] rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden'
+          ? 'fixed inset-0 z-[60] bg-surface flex flex-col'
+          : 'bg-surface border border-line rounded-[12px] shadow-[0_1px_2px_rgb(20_33_28/0.04)] overflow-hidden'
       }
       role={isFullscreen ? 'dialog' : undefined}
       aria-modal={isFullscreen ? true : undefined}
       aria-label={isFullscreen ? `Bảng Excel gốc — Sheet ${sheetData.sheetName}` : undefined}
     >
       {isFullscreen && (
-        <div className="px-5 py-3 bg-[#0F1C2E] text-white flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3 bg-sidebar-bg text-sidebar-fg flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="text-sm font-bold tracking-tight truncate">
+            <span className="text-[14px] font-semibold tracking-tight truncate">
               Bảng Sheet Excel gốc —{' '}
-              <span className="font-mono text-[#FCD34D]">{sheetData.sheetName}</span>
+              <span className="font-mono text-lime">{sheetData.sheetName}</span>
             </span>
-            <span className="hidden sm:inline text-xs text-slate-400">
+            <span className="hidden sm:inline text-[12px] text-sidebar-fg/70">
               Hiển thị đầy đủ {visibleColCount} cột · Cuộn ảo mượt · Nhấn Esc để thu nhỏ
             </span>
           </div>
@@ -195,32 +196,32 @@ export function ExcelSheetViewer({
         </div>
       )}
 
-      <div className="px-5 py-3.5 border-b border-[#ECE8DF] flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3 shrink-0 bg-surface">
+        <div className="relative flex-1 min-w-[200px] max-w-md">
           <Search
-            className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2"
-            strokeWidth={1.75}
+            className="w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2"
+            strokeWidth={1.8}
           />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Tìm trong bảng Excel..."
-            className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#D3CCBE] bg-[#FAF9F5] text-xs text-[#101828] placeholder:text-[#98A2B3] focus:bg-white focus:outline-none focus:border-[#102A43]"
+            className="w-full h-10 sm:h-9 pl-9 pr-3 rounded-[8px] border border-line-strong bg-paper text-[13px] text-ink placeholder:text-muted/65 focus:bg-surface focus:outline-none focus:border-ledger"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-3.5 text-xs">
-          <label className="inline-flex items-center gap-2 cursor-pointer text-[#344054] font-medium">
+        <div className="flex flex-wrap items-center gap-3.5 text-[13px]">
+          <label className="inline-flex items-center gap-2 cursor-pointer text-ink font-medium">
             <input
               type="checkbox"
               checked={onlyRelated}
               onChange={(e) => setOnlyRelated(e.target.checked)}
-              className="rounded border-[#D3CCBE] accent-[#102A43] cursor-pointer"
+              className="w-4 h-4 rounded border-line-strong accent-ledger cursor-pointer"
             />
-            Chỉ hiện dòng liên quan đến hoá đơn của tôi
+            Chỉ hiện dòng liên quan
           </label>
-          <span className="text-[#667085] font-mono tabular-nums">
+          <span className="text-muted font-mono tabular-nums">
             {totalRows} / {sheetData.rows.length} dòng
           </span>
           {!isFullscreen && (
@@ -247,12 +248,12 @@ export function ExcelSheetViewer({
         }
       >
         {totalRows === 0 ? (
-          <div className="py-12 text-center text-xs text-[#667085]">
+          <div className="py-12 text-center text-[13px] text-muted">
             Không có dòng nào phù hợp với bộ lọc hiện tại.
           </div>
         ) : (
           <table
-            className="table-fixed text-left border-collapse text-xs"
+            className="table-fixed text-left border-collapse text-[13px]"
             style={{ width: `${totalTableWidth}px`, minWidth: '100%' }}
           >
             <colgroup>
@@ -263,21 +264,21 @@ export function ExcelSheetViewer({
               ))}
             </colgroup>
             <thead className="sticky top-0 z-10">
-              <tr className="bg-[#FAF9F5] border-b border-[#ECE8DF] text-[#475467] font-semibold">
-                <th className="py-2.5 px-2.5 border-r border-[#ECE8DF] text-center">Dòng</th>
-                <th className="py-2.5 px-2.5 border-r border-[#ECE8DF]">Đối chiếu</th>
+              <tr className="bg-paper border-b border-line app-col-head">
+                <th className="py-2.5 px-2.5 border-r border-line text-center">Dòng</th>
+                <th className="py-2.5 px-2.5 border-r border-line">Đối chiếu</th>
                 {sheetData.headers.slice(0, visibleColCount).map((h, idx) => (
                   <th
                     key={idx}
                     title={h}
-                    className="py-2.5 px-2.5 border-r border-[#ECE8DF] truncate"
+                    className="py-2.5 px-2.5 border-r border-line truncate"
                   >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#ECE8DF]">
+            <tbody className="divide-y divide-line">
               {topSpacerHeight > 0 && (
                 <tr aria-hidden="true">
                   <td
@@ -293,18 +294,18 @@ export function ExcelSheetViewer({
                   <tr
                     key={row.excelRowNumber}
                     style={{ height: `${ROW_HEIGHT}px` }}
-                    className={status ? STATUS_ROW_BG[status] : 'bg-white hover:bg-[#FAF9F5]'}
+                    className={status ? STATUS_ROW_BG[status] : 'bg-surface hover:bg-paper/70'}
                   >
-                    <td className="px-2.5 border-r border-[#ECE8DF] text-center font-mono text-[#667085] truncate">
+                    <td className="px-2.5 border-r border-line text-center font-mono text-muted truncate">
                       {row.excelRowNumber}
                     </td>
-                    <td className="px-2.5 border-r border-[#ECE8DF]">
+                    <td className="px-2.5 border-r border-line">
                       {status ? (
                         <Badge tone={STATUS_TONE[status]}>
                           {STATUS_LABELS[status]}
                         </Badge>
                       ) : (
-                        <span className="text-[#D3CCBE]">—</span>
+                        <span className="text-line-strong">—</span>
                       )}
                     </td>
                     {Array.from({ length: visibleColCount }).map((_, cIdx) => {
@@ -317,12 +318,12 @@ export function ExcelSheetViewer({
                         <td
                           key={cIdx}
                           title={cellText}
-                          className={`px-2.5 border-r border-[#ECE8DF] truncate ${
+                          className={`px-2.5 border-r border-line truncate ${
                             isNumericCol
-                              ? 'text-right font-mono tabular-nums'
+                              ? 'text-right font-mono tabular-nums text-ink'
                               : isInvCol
-                                ? 'font-mono tabular-nums font-semibold text-[#102A43]'
-                                : 'text-[#344054]'
+                                ? 'font-mono tabular-nums font-semibold text-ledger'
+                                : 'text-ink'
                           }`}
                         >
                           {cellText}

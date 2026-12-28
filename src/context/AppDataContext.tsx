@@ -13,12 +13,17 @@ import {
   saveReconciliationHistory,
   saveSettings,
 } from '@/lib/storage/adapter';
+import {
+  clearAllInvoicePreviews,
+  deleteInvoicePreviewImages,
+} from '@/lib/storage/pdf-preview-cache';
 import type { BackupPayload } from '@/lib/storage/backup';
 import {
+  deriveAccountingMonth,
   generateId,
   getCurrentAccountingMonth,
+  isValidAccountingMonth,
   normalizeInvoiceNo,
-  toAccountingMonth,
 } from '@/lib/utils/format';
 
 export type MonthFilterValue = string; // "YYYY-MM" hoặc "ALL"
@@ -33,13 +38,18 @@ interface AppDataContextValue {
   availableMonths: string[];
   storageBytes: number;
   addInvoices: (
-    items: Array<Omit<Invoice, 'id' | 'accountingMonth' | 'createdAt' | 'updatedAt'>>
+    items: Array<
+      Omit<Invoice, 'id' | 'accountingMonth' | 'createdAt' | 'updatedAt'> & {
+        accountingMonth?: string;
+      }
+    >
   ) => Invoice[];
   updateInvoice: (
     id: string,
     patch: Partial<Omit<Invoice, 'id' | 'createdAt'>>
   ) => void;
   deleteInvoices: (ids: string[]) => void;
+  restoreInvoices: (items: Invoice[]) => void;
   bulkChangeMonth: (ids: string[], targetMonth: string) => void;
   updateSettings: (patch: Partial<AppSettings>) => void;
   saveReconciliationSnapshot: (snapshot: Omit<ReconciliationSummarySnapshot, 'id'>) => void;
@@ -110,16 +120,23 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const addInvoices = useCallback(
     (
-      items: Array<Omit<Invoice, 'id' | 'accountingMonth' | 'createdAt' | 'updatedAt'>>
+      items: Array<
+        Omit<Invoice, 'id' | 'accountingMonth' | 'createdAt' | 'updatedAt'> & {
+          accountingMonth?: string;
+        }
+      >
     ): Invoice[] => {
       const nowIso = new Date().toISOString();
       const created: Invoice[] = items.map((item) => {
         const addedAt = item.addedAt || nowIso;
+        const accountingMonth = isValidAccountingMonth(item.accountingMonth)
+          ? item.accountingMonth
+          : deriveAccountingMonth(item.invoiceDate, addedAt);
         return {
           ...item,
           id: generateId(),
           addedAt,
-          accountingMonth: toAccountingMonth(addedAt),
+          accountingMonth,
           createdAt: nowIso,
           updatedAt: nowIso,
         };
@@ -143,11 +160,14 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         const next = prev.map((inv) => {
           if (inv.id !== id) return inv;
           const addedAt = patch.addedAt ?? inv.addedAt;
+          const nextAccountingMonth = isValidAccountingMonth(patch.accountingMonth)
+            ? patch.accountingMonth
+            : inv.accountingMonth;
           return {
             ...inv,
             ...patch,
             addedAt,
-            accountingMonth: toAccountingMonth(addedAt),
+            accountingMonth: nextAccountingMonth,
             updatedAt: nowIso,
           };
         });
@@ -167,6 +187,23 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         saveInvoices(next);
         return next;
       });
+      void deleteInvoicePreviewImages(ids);
+      setTimeout(refreshStorageUsage, 0);
+    },
+    [refreshStorageUsage]
+  );
+
+  const restoreInvoices = useCallback(
+    (items: Invoice[]) => {
+      if (items.length === 0) return;
+      setInvoices((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id));
+        const uniqueIncoming = items.filter((i) => !existingIds.has(i.id));
+        if (uniqueIncoming.length === 0) return prev;
+        const next = [...uniqueIncoming, ...prev];
+        saveInvoices(next);
+        return next;
+      });
       setTimeout(refreshStorageUsage, 0);
     },
     [refreshStorageUsage]
@@ -174,10 +211,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const bulkChangeMonth = useCallback(
     (ids: string[], targetMonth: string) => {
-      const [yearStr, monthStr] = targetMonth.split('-');
-      const targetYear = Number.parseInt(yearStr, 10);
-      const targetMonthNum = Number.parseInt(monthStr, 10);
-      if (!targetYear || !targetMonthNum) return;
+      if (!isValidAccountingMonth(targetMonth)) return;
 
       const idSet = new Set(ids);
       const nowIso = new Date().toISOString();
@@ -185,21 +219,8 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setInvoices((prev) => {
         const next = prev.map((inv) => {
           if (!idSet.has(inv.id)) return inv;
-          const oldDate = new Date(inv.addedAt);
-          const maxDay = new Date(targetYear, targetMonthNum, 0).getDate();
-          const day = Math.min(oldDate.getDate() || 1, maxDay);
-          const shifted = new Date(
-            targetYear,
-            targetMonthNum - 1,
-            day,
-            oldDate.getHours(),
-            oldDate.getMinutes(),
-            oldDate.getSeconds()
-          );
-          const newAddedAt = shifted.toISOString();
           return {
             ...inv,
-            addedAt: newAddedAt,
             accountingMonth: targetMonth,
             updatedAt: nowIso,
           };
@@ -290,6 +311,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
   const resetAllData = useCallback(() => {
     clearAllStorage();
+    void clearAllInvoicePreviews();
     setInvoices([]);
     setSettings(DEFAULT_SETTINGS);
     setReconciliationHistory([]);
@@ -310,6 +332,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       addInvoices,
       updateInvoice,
       deleteInvoices,
+      restoreInvoices,
       bulkChangeMonth,
       updateSettings,
       saveReconciliationSnapshot,
@@ -327,6 +350,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       addInvoices,
       updateInvoice,
       deleteInvoices,
+      restoreInvoices,
       bulkChangeMonth,
       updateSettings,
       saveReconciliationSnapshot,

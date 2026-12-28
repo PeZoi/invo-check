@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import {
+  Building2,
   CheckCircle2,
   Clock,
   FileText,
@@ -11,7 +12,9 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { ReconciliationSummarySnapshot } from '@/types/reconciliation';
+import { RollingNumber } from '@/components/ui/RollingNumber';
 import { formatCurrency } from '@/lib/utils/format';
+import type { TopBuyerItem } from './TopBuyersPanel';
 
 interface KpiStripProps {
   totalAfterVat: number;
@@ -20,6 +23,7 @@ interface KpiStripProps {
   totalVat: number;
   invoiceCount: number;
   uniqueBuyerCount: number;
+  singleTopBuyer?: TopBuyerItem | null;
   latestSnapshot: ReconciliationSummarySnapshot | null;
   isAllMonths: boolean;
 }
@@ -31,6 +35,7 @@ export function KpiStrip({
   totalVat,
   invoiceCount,
   uniqueBuyerCount,
+  singleTopBuyer,
   latestSnapshot,
   isAllMonths,
 }: KpiStripProps) {
@@ -50,80 +55,117 @@ export function KpiStrip({
     : 0;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      {/* Khối trọng tâm: Tổng thanh toán sau VAT + Cơ cấu Tiền hàng / Thuế GTGT */}
-      <div className="lg:col-span-5 rounded-xl bg-[#0F1C2E] text-white p-5 sm:p-6 shadow-[0_8px_24px_-8px_rgba(15,28,46,0.35)] border border-[#1E334D] flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-300">
-              Tổng thanh toán sau VAT
-            </span>
-            {momPercent !== null ? (
-              <span
-                className={
-                  momPercent >= 0
-                    ? 'inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-md'
-                    : 'inline-flex items-center gap-1 text-xs font-semibold text-rose-300 bg-rose-500/15 px-2 py-0.5 rounded-md'
-                }
-              >
-                {momPercent >= 0 ? (
-                  <TrendingUp className="w-3.5 h-3.5" strokeWidth={2} />
-                ) : (
-                  <TrendingDown className="w-3.5 h-3.5" strokeWidth={2} />
-                )}
-                {momPercent >= 0 ? `+${momPercent.toFixed(1)}%` : `${momPercent.toFixed(1)}%`}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* Khối trọng tâm: Cuộn giấy máy tính tiền — Tổng sau VAT 40/48px mono + Trước VAT & Thuế bên dưới */}
+      <div className="lg:col-span-5 relative flex flex-col">
+        <div className="flex-1 rounded-t-[12px] bg-surface border border-b-0 border-line p-5 flex flex-col justify-between shadow-[0_1px_2px_rgb(20_33_28/0.04)]">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-muted">
+                Tổng sau VAT (cuộn cộng sổ)
               </span>
-            ) : (
-              <span className="text-[11px] text-slate-400">
-                {isAllMonths ? 'Lũy kế các tháng' : 'Kỳ đầu tiên'}
-              </span>
-            )}
+              {momPercent !== null ? (
+                <span
+                  className={
+                    momPercent >= 0
+                      ? 'inline-flex items-center gap-1 text-[12px] font-semibold text-ledger bg-ledger-soft border border-ledger-border px-2 py-0.5 rounded-[6px]'
+                      : 'inline-flex items-center gap-1 text-[12px] font-semibold text-stamp bg-stamp-soft border border-stamp-border px-2 py-0.5 rounded-[6px]'
+                  }
+                >
+                  {momPercent >= 0 ? (
+                    <TrendingUp className="w-3.5 h-3.5" strokeWidth={2} />
+                  ) : (
+                    <TrendingDown className="w-3.5 h-3.5" strokeWidth={2} />
+                  )}
+                  {momPercent >= 0 ? `+${momPercent.toFixed(1)}%` : `${momPercent.toFixed(1)}%`}
+                </span>
+              ) : (
+                <span className="text-[12px] text-muted">
+                  {isAllMonths ? 'Lũy kế các tháng' : 'So với tháng trước: —'}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3 app-kpi-hero text-ink break-words">
+              <RollingNumber value={totalAfterVat} formatter={formatCurrency} />
+            </div>
           </div>
 
-          <div className="mt-3 font-mono tabular-nums text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            {formatCurrency(totalAfterVat)}
+          {/* Kẻ nét đứt kiểu giấy in máy tính tiền */}
+          <div className="mt-5 pt-3.5 border-t border-dashed border-line-strong space-y-2 text-[13px]">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted">Cộng tiền hàng (trước VAT)</span>
+              <span className="font-mono tabular-nums font-medium text-ink">
+                <RollingNumber value={totalBeforeVat} formatter={formatCurrency} />
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-muted">Tiền thuế GTGT</span>
+              <span className="font-mono tabular-nums font-medium text-ledger">
+                <RollingNumber value={totalVat} formatter={formatCurrency} />
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="mt-5 pt-4 border-t border-white/12 grid grid-cols-2 gap-4">
-          <div>
-            <div className="text-[11px] text-slate-400">Tiền hàng trước VAT</div>
-            <div className="mt-1 font-mono tabular-nums text-sm font-semibold text-slate-100">
-              {formatCurrency(totalBeforeVat)}
-            </div>
-          </div>
-          <div className="border-l border-white/12 pl-4">
-            <div className="text-[11px] text-slate-400">Thuế GTGT</div>
-            <div className="mt-1 font-mono tabular-nums text-sm font-semibold text-[#FCD34D]">
-              {formatCurrency(totalVat)}
-            </div>
-          </div>
+        {/* Mép răng cưa cuộn giấy biên lai */}
+        <div
+          aria-hidden="true"
+          className="h-2.5 w-full overflow-hidden border-x border-line bg-paper"
+        >
+          <svg
+            viewBox="0 0 240 10"
+            preserveAspectRatio="none"
+            className="w-full h-full block"
+          >
+            <polygon
+              points="0,0 240,0 240,2 234,9 228,2 222,9 216,2 210,9 204,2 198,9 192,2 186,9 180,2 174,9 168,2 162,9 156,2 150,9 144,2 138,9 132,2 126,9 120,2 114,9 108,2 102,9 96,2 90,9 84,2 78,9 72,2 66,9 60,2 54,9 48,2 42,9 36,2 30,9 24,2 18,9 12,2 6,9 0,2"
+              fill="var(--color-surface)"
+              stroke="var(--color-line)"
+              strokeWidth="1"
+            />
+          </svg>
         </div>
       </div>
 
-      {/* Khối 2: Quy mô chứng từ & Khách hàng */}
-      <div className="lg:col-span-3 rounded-xl bg-white border border-[#E5E0D5] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 flex flex-col justify-between">
+      {/* Khối 2: Số lượng hoá đơn & Khách hàng (tự gộp Khách hàng nổi bật khi chỉ có 1 khách) */}
+      <div className="lg:col-span-3 rounded-[12px] bg-surface border border-line shadow-[0_1px_2px_rgb(20_33_28/0.04)] p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#667085]">Quy mô chứng từ</span>
-            <FileText className="w-4 h-4 text-[#98A2B3]" strokeWidth={1.75} />
+            <span className="text-[13px] font-medium text-muted">Số lượng chứng từ</span>
+            <FileText className="w-4 h-4 text-muted" strokeWidth={1.75} />
           </div>
 
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="font-mono tabular-nums text-3xl font-bold text-[#101828] tracking-tight">
-              {invoiceCount}
-            </span>
-            <span className="text-xs font-medium text-[#475467]">hoá đơn</span>
+            <span className="app-kpi-num text-ink">{invoiceCount}</span>
+            <span className="text-[13px] font-medium text-muted">hoá đơn</span>
           </div>
 
-          <p className="mt-1.5 text-xs text-[#667085]">
-            Phát sinh từ <strong className="font-semibold text-[#101828]">{uniqueBuyerCount}</strong> đơn vị mua hàng
+          <p className="mt-1.5 text-[13px] text-muted">
+            Từ <strong className="font-semibold text-ink font-mono">{uniqueBuyerCount}</strong> đơn
+            vị mua hàng
           </p>
+
+          {/* Gộp "Khách hàng nổi bật" vào card số lượng khi chỉ có 1 khách */}
+          {singleTopBuyer && (
+            <div className="mt-3 pt-3 border-t border-dashed border-line text-[12px]">
+              <div className="flex items-center gap-1.5 text-muted">
+                <Building2 className="w-3.5 h-3.5 shrink-0 text-ledger" strokeWidth={1.85} />
+                <span>Khách hàng duy nhất trong kỳ</span>
+              </div>
+              <div
+                className="font-semibold text-ink truncate mt-1"
+                title={singleTopBuyer.buyerName}
+              >
+                {singleTopBuyer.buyerName}
+              </div>
+            </div>
+          )}
         </div>
 
-        <div className="mt-5 pt-3.5 border-t border-[#ECE8DF] flex items-center justify-between gap-2 text-xs">
-          <span className="text-[#667085]">Bình quân / HĐ</span>
-          <span className="font-mono tabular-nums font-semibold text-[#101828]">
+        <div className="mt-4 pt-3 border-t border-line flex items-center justify-between gap-2 text-[13px]">
+          <span className="text-muted">Bình quân / HĐ</span>
+          <span className="font-mono tabular-nums font-medium text-ink">
             {formatCurrency(avgPerInvoice)}
           </span>
         </div>
@@ -134,66 +176,74 @@ export function KpiStrip({
         className={
           latestSnapshot
             ? issueCount === 0
-              ? 'lg:col-span-4 rounded-xl bg-white border border-[#E5E0D5] border-t-2 border-t-[#059669] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 flex flex-col justify-between'
-              : 'lg:col-span-4 rounded-xl bg-white border border-[#E5E0D5] border-t-2 border-t-[#B91C1C] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 flex flex-col justify-between'
-            : 'lg:col-span-4 rounded-xl bg-white border border-[#E5E0D5] border-t-2 border-t-[#B45309] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5 flex flex-col justify-between'
+              ? 'lg:col-span-4 rounded-[12px] bg-surface border border-ledger-border border-t-4 border-t-ledger shadow-[0_1px_2px_rgb(20_33_28/0.04)] p-5 flex flex-col justify-between'
+              : 'lg:col-span-4 rounded-[12px] bg-surface border border-stamp-border border-t-4 border-t-stamp shadow-[0_1px_2px_rgb(20_33_28/0.04)] p-5 flex flex-col justify-between'
+            : 'lg:col-span-4 rounded-[12px] bg-surface border border-line border-t-4 border-t-amber shadow-[0_1px_2px_rgb(20_33_28/0.04)] p-5 flex flex-col justify-between'
         }
       >
         <div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#667085]">Đối chiếu kế toán</span>
+            <span className="text-[13px] font-medium text-muted">Đối chiếu kế toán</span>
             {latestSnapshot ? (
               issueCount === 0 ? (
-                <CheckCircle2 className="w-4 h-4 text-[#059669]" strokeWidth={2} />
+                <CheckCircle2 className="w-4 h-4 text-ledger" strokeWidth={2} />
               ) : (
-                <ShieldAlert className="w-4 h-4 text-[#B91C1C]" strokeWidth={2} />
+                <ShieldAlert className="w-4 h-4 text-stamp" strokeWidth={2} />
               )
             ) : (
-              <Clock className="w-4 h-4 text-[#B45309]" strokeWidth={2} />
+              <Clock className="w-4 h-4 text-amber" strokeWidth={2} />
             )}
           </div>
 
           {latestSnapshot ? (
             issueCount === 0 ? (
               <div className="mt-3">
-                <div className="text-lg font-bold text-[#065F46] tracking-tight">
-                  Khớp hoàn toàn {latestSnapshot.counts.matched}/{latestSnapshot.counts.totalMyInvoices} HĐ
+                <div className="text-[20px] leading-7 font-semibold text-ledger tracking-tight">
+                  Khớp{' '}
+                  <span className="font-mono tabular-nums">
+                    {latestSnapshot.counts.matched}/{latestSnapshot.counts.totalMyInvoices}
+                  </span>{' '}
+                  HĐ
                 </div>
-                <p className="text-xs text-[#667085] mt-1">
+                <p className="app-subtext mt-1">
                   Không phát hiện thiếu, nhầm người hoặc lệch tiền trên sheet{' '}
-                  <span className="font-medium text-[#101828]">{latestSnapshot.sheetName}</span>.
+                  <strong className="font-mono text-ink">{latestSnapshot.sheetName}</strong>.
                 </p>
               </div>
             ) : (
               <div className="mt-3">
-                <div className="text-lg font-bold text-[#991B1B] tracking-tight">
-                  {issueCount} sai lệch cần xử lý
+                <div className="text-[20px] leading-7 font-semibold text-stamp tracking-tight">
+                  <span className="font-mono tabular-nums">{issueCount}</span> sai lệch cần xử lý
                 </div>
-                <p className="text-xs text-[#667085] mt-1">
-                  Đã khớp {latestSnapshot.counts.matched}/{latestSnapshot.counts.totalMyInvoices} HĐ trên sheet{' '}
-                  <span className="font-medium text-[#101828]">{latestSnapshot.sheetName}</span>.
+                <p className="app-subtext mt-1">
+                  Đã khớp{' '}
+                  <span className="font-mono text-ink">
+                    {latestSnapshot.counts.matched}/{latestSnapshot.counts.totalMyInvoices}
+                  </span>{' '}
+                  HĐ trên sheet{' '}
+                  <strong className="font-mono text-ink">{latestSnapshot.sheetName}</strong>.
                 </p>
               </div>
             )
           ) : (
             <div className="mt-3">
-              <div className="text-lg font-bold text-[#101828] tracking-tight">
+              <div className="text-[20px] leading-7 font-semibold text-ink tracking-tight">
                 Chưa đối chiếu Excel
               </div>
-              <p className="text-xs text-[#667085] mt-1">
-                Tải file tổng hợp cuối tháng của kế toán để tự động rà soát sai lệch.
+              <p className="app-subtext mt-1">
+                Nạp file tổng hợp cuối tháng của kế toán để rà soát sai lệch trong vài giây.
               </p>
             </div>
           )}
         </div>
 
-        <div className="mt-5 pt-3.5 border-t border-[#ECE8DF] flex items-center justify-between text-xs">
-          <span className="text-[#667085]">
-            {latestSnapshot ? 'Cập nhật lại khi có file mới' : 'Sẵn sàng đối chiếu'}
+        <div className="mt-4 pt-3 border-t border-line flex items-center justify-between text-[13px]">
+          <span className="text-muted">
+            {latestSnapshot ? 'Kiểm tra lại khi có file mới' : 'Sẵn sàng đối chiếu'}
           </span>
           <Link
             href="/reconcile"
-            className="font-semibold text-[#102A43] hover:text-[#B45309] transition-colors shrink-0"
+            className="font-semibold text-ledger hover:underline shrink-0"
           >
             Mở đối chiếu
           </Link>

@@ -1,6 +1,7 @@
 import type { DraftConfidence, DraftInvoice } from '@/types/invoice';
 import type { ExtractedPdfPage } from './extractor';
 import {
+  deriveAccountingMonth,
   generateId,
   normalizeInvoiceNo,
   normalizeVietnamese,
@@ -498,10 +499,16 @@ export function parsePagesIntoDraftInvoices(
     }
 
     const normNo = normalizeInvoiceNo(invoiceNumber);
+    let isDuplicate = false;
+    let duplicateScope: 'existing' | 'in_batch' | undefined;
     if (normNo) {
       if (options.existingNormalizedNumbers?.has(normNo)) {
+        isDuplicate = true;
+        duplicateScope = 'existing';
         warnings.push('Số hoá đơn đã tồn tại trong danh sách của bạn');
       } else if (seenInBatch.has(normNo)) {
+        isDuplicate = true;
+        duplicateScope = 'in_batch';
         warnings.push('Trùng số hoá đơn ngay trong đợt tải lên này');
       }
       seenInBatch.add(normNo);
@@ -524,14 +531,18 @@ export function parsePagesIntoDraftInvoices(
       preTaxAmount,
       vatAmount,
       invoiceDate,
+      accountingMonth: deriveAccountingMonth(invoiceDate, addedAt),
       addedAt,
       sourceFileName: options.sourceFileName,
       sourcePages: group.map((p) => p.pageNumber),
       fileIndex: options.fileIndex,
       confidence,
       warnings,
+      isDuplicate,
+      duplicateScope,
       rawSnippet: group[0].lines.slice(0, 8).join('\n'),
-      selected: true,
+      // Tự động bỏ chọn hoá đơn trùng số để tránh cộng doanh số hai lần
+      selected: !isDuplicate,
     };
   });
 }

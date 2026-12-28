@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import * as XLSX from 'xlsx';
 import type { Invoice } from '@/types/invoice';
 import {
   buildParsedSheetData,
+  checkSheetPeriodMismatch,
   detectHeaderAndMapping,
+  findMissingInvoicesInOtherSheets,
+  groupSheetsByYear,
+  parseMonthFromSheetName,
   suggestSheetForMonth,
 } from './reader';
 import { reconcileInvoicesWithExcel } from './reconciler';
@@ -32,6 +37,37 @@ describe('Excel reader & reconciliation engine', () => {
     const sheets = ['032025', '042025', '082026', '092026', '102026'];
     expect(suggestSheetForMonth(sheets, '2026-10')).toBe('102026');
     expect(suggestSheetForMonth(sheets, '2026-09')).toBe('092026');
+  });
+
+  it('nhận diện tháng từ tên sheet và cảnh báo đúng khi kỳ đang chọn lệch sheet', () => {
+    expect(parseMonthFromSheetName('102026')).toBe('2026-10');
+    expect(parseMonthFromSheetName('T09-2026')).toBe('2026-09');
+    expect(parseMonthFromSheetName('Tháng 12 2026')).toBe('2026-12');
+    expect(parseMonthFromSheetName('2026-11')).toBe('2026-11');
+    expect(parseMonthFromSheetName('TongHop')).toBeNull();
+
+    const sheets = ['092026', '102026', '112026', '122026'];
+
+    const mismatch = checkSheetPeriodMismatch('2026-12', '102026', sheets);
+    expect(mismatch.isMismatch).toBe(true);
+    expect(mismatch.sheetMonth).toBe('2026-10');
+    expect(mismatch.suggestedSheet).toBe('122026');
+
+    const ok = checkSheetPeriodMismatch('2026-10', '102026', sheets);
+    expect(ok.isMismatch).toBe(false);
+    expect(ok.sheetMonth).toBe('2026-10');
+    expect(ok.suggestedSheet).toBe('102026');
+  });
+
+  it('nhóm danh sách sheet theo năm mới nhất trước, đưa gợi ý lên đầu và sheet khác vào nhóm Khác', () => {
+    const sheets = ['TongHop', '032025', '122025', '092026', '102026', '112026', 'DS_KH'];
+    const grouped = groupSheetsByYear(sheets, '102026');
+
+    expect(grouped.suggested).toBe('102026');
+    expect(grouped.yearGroups.map((g) => g.year)).toEqual([2026, 2025]);
+    expect(grouped.yearGroups[0].sheets.map((s) => s.name)).toEqual(['112026', '102026', '092026']);
+    expect(grouped.yearGroups[1].sheets.map((s) => s.name)).toEqual(['122025', '032025']);
+    expect(grouped.otherSheets).toEqual(['TongHop', 'DS_KH']);
   });
 
   it('tự động phát hiện dòng tiêu đề ở dòng 8 (index 7) đúng cấu trúc file kế toán thực tế', () => {
@@ -148,5 +184,34 @@ describe('Excel reader & reconciliation engine', () => {
 
     const extraItem = result.items.find((i) => i.invoiceNumberDisplay === '00008615');
     expect(extraItem?.status).toBe('extra_in_excel');
+  });
+
+  it('tìm thấy hoá đơn bị thiếu ở sheet tháng khác để biết kế toán ghi trễ', () => {
+    const wb = XLSX.utils.book_new();
+    const sheet10 = XLSX.utils.aoa_to_sheet([
+      ['STT', 'Số hóa đơn', 'Giá trị sau VAT', 'Khách hàng', 'Khách hàng của KD'],
+      ['1', '00008603', 14010084, 'BRIGHTEN', 'VƯƠNG'],
+    ]);
+    const sheet11 = XLSX.utils.aoa_to_sheet([
+      ['STT', 'Số hóa đơn', 'Giá trị sau VAT', 'Khách hàng', 'Khách hàng của KD'],
+      ['1', '00009999', 25000000, 'CÔNG TY GHI TRỄ', 'VƯƠNG'],
+    ]);
+    XLSX.utils.book_append_sheet(wb, sheet10, '102026');
+    XLSX.utils.book_append_sheet(wb, sheet11, '112026');
+
+    const res = findMissingInvoicesInOtherSheets(
+      wb,
+      ['102026', '112026'],
+      '102026',
+      ['9999', '7777'],
+      'Khách hàng của KD'
+    );
+
+    expect(res.searchedSheetsCount).toBe(1);
+    expect(res.matchesByInvoiceNo['9999']).toHaveLength(1);
+    expect(res.matchesByInvoiceNo['9999'][0].sheetName).toBe('112026');
+    expect(res.matchesByInvoiceNo['9999'][0].sheetMonth).toBe('2026-11');
+    expect(res.matchesByInvoiceNo['9999'][0].owner).toBe('VƯƠNG');
+    expect(res.matchesByInvoiceNo['7777']).toBeUndefined();
   });
 });

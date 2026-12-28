@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FileCheck2, Upload } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { MonthlyChecklist } from '@/components/dashboard/MonthlyChecklist';
 import { KpiStrip } from '@/components/dashboard/KpiStrip';
 import {
   MonthlyTrendChart,
@@ -15,6 +16,9 @@ import {
   type MonthlySummaryRow,
 } from '@/components/dashboard/MonthlySummaryTable';
 import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { loadLastBackupAt } from '@/lib/storage/adapter';
+import { downloadBackupExcel } from '@/lib/storage/backup';
 import {
   formatAccountingMonth,
   getPreviousMonth,
@@ -24,10 +28,26 @@ export default function DashboardPage() {
   const {
     hydrated,
     invoices,
+    settings,
     reconciliationHistory,
     selectedMonth,
     setSelectedMonth,
   } = useAppData();
+
+  const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLastBackupAt(loadLastBackupAt());
+    const handleBackupUpdate = () => setLastBackupAt(loadLastBackupAt());
+    window.addEventListener('invocheck:backup-updated', handleBackupUpdate);
+    return () => window.removeEventListener('invocheck:backup-updated', handleBackupUpdate);
+  }, []);
+
+  const hasRecentBackup = useMemo(() => {
+    if (!lastBackupAt) return false;
+    const diffDays = (Date.now() - new Date(lastBackupAt).getTime()) / (1000 * 60 * 60 * 24);
+    return Number.isFinite(diffDays) && diffDays <= 7;
+  }, [lastBackupAt]);
 
   const periodInvoices = useMemo(() => {
     if (selectedMonth === 'ALL') return invoices;
@@ -132,68 +152,73 @@ export default function DashboardPage() {
       }));
   }, [monthlySeries, latestSnapshotByMonth]);
 
+  // "Khách hàng nổi bật" chỉ có 1 khách thì gộp vào card số lượng
+  const showSeparateTopBuyers = topBuyers.length >= 2;
+  const singleTopBuyer = topBuyers.length === 1 ? topBuyers[0] : null;
+
   if (!hydrated) {
     return (
-      <div className="space-y-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 h-44 rounded-xl bg-[#0F1C2E]/15 animate-pulse" />
-          <div className="lg:col-span-3 h-44 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
-          <div className="lg:col-span-4 h-44 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
+      <div className="space-y-6">
+        <div className="h-14 rounded-[12px] bg-surface-subtle animate-pulse" />
+        <div className="h-32 rounded-[12px] border border-line bg-surface animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-5 h-44 rounded-[12px] bg-surface-subtle animate-pulse" />
+          <div className="lg:col-span-3 h-44 rounded-[12px] border border-line bg-surface animate-pulse" />
+          <div className="lg:col-span-4 h-44 rounded-[12px] border border-line bg-surface animate-pulse" />
         </div>
-        <div className="h-80 rounded-xl border border-[#E5E0D5] bg-white animate-pulse" />
+        <div className="h-80 rounded-[12px] border border-line bg-surface animate-pulse" />
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Khối khởi đầu nhanh khi chưa có dữ liệu */}
-      {invoices.length === 0 && (
-        <div className="bg-white border border-[#E5E0D5] border-l-4 border-l-[#B45309] rounded-xl p-6 shadow-[0_2px_10px_rgba(16,24,40,0.04)] flex flex-wrap items-center justify-between gap-4">
-          <div className="max-w-2xl">
-            <h2 className="text-base font-bold text-[#101828] tracking-tight">
-              Bắt đầu sổ hoá đơn & đối chiếu cuối tháng
-            </h2>
-            <p className="text-xs text-[#475467] mt-1.5 leading-relaxed">
-              Tải lên các file hoá đơn PDF (đơn trang hoặc đa trang) để hệ thống tự bóc tách số liệu,
-              theo dõi doanh số qua các tháng và đối chiếu tự động với file Excel của kế toán.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+      {/* Tiêu đề duy nhất cùng hàng với chọn kỳ và nút chính */}
+      <PageHeader
+        title={
+          selectedMonth === 'ALL'
+            ? 'Tổng quan tất cả các tháng'
+            : `Tổng quan ${formatAccountingMonth(selectedMonth)}`
+        }
+        description={
+          selectedMonth === 'ALL'
+            ? `Lũy kế ${kpiStats.invoiceCount} hoá đơn trên toàn bộ sổ lưu trữ`
+            : `${kpiStats.invoiceCount} hoá đơn trong kỳ`
+        }
+        actions={
+          <>
             <Link href="/invoices?upload=1">
-              <Button variant="accent" size="md">
+              <Button variant="secondary" size="md">
                 <Upload className="w-4 h-4" strokeWidth={1.85} />
-                Tải PDF hoá đơn đầu tiên
+                Tải PDF
               </Button>
             </Link>
-          </div>
-        </div>
-      )}
+            <Link href="/reconcile">
+              <Button variant="primary" size="md">
+                <FileCheck2 className="w-4 h-4" strokeWidth={1.85} />
+                Đối chiếu tháng này
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
-      {/* Thanh tiêu đề kỳ đang xem */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#101828] tracking-tight">
-            {selectedMonth === 'ALL'
-              ? 'Tổng hợp toàn bộ các tháng'
-              : formatAccountingMonth(selectedMonth)}
-          </h2>
-          <p className="text-xs text-[#667085] mt-0.5">
-            {selectedMonth === 'ALL'
-              ? `Theo dõi lũy kế ${kpiStats.invoiceCount} hoá đơn trên toàn bộ lịch sử`
-              : `Số liệu bóc tách từ ${kpiStats.invoiceCount} hoá đơn PDF trong kỳ`}
-          </p>
-        </div>
+      {/* Đầu trang: Khối "Việc cần làm tháng này" */}
+      <MonthlyChecklist
+        monthLabel={selectedMonth}
+        invoiceCount={kpiStats.invoiceCount}
+        latestSnapshot={activeSnapshot}
+        hasRecentBackup={hasRecentBackup}
+        onQuickBackup={() =>
+          downloadBackupExcel({
+            invoices,
+            settings,
+            reconciliationHistory,
+          })
+        }
+      />
 
-        <Link href="/reconcile">
-          <Button variant="accent" size="md">
-            <FileCheck2 className="w-4 h-4" strokeWidth={1.85} />
-            Đối chiếu Excel tháng này
-          </Button>
-        </Link>
-      </div>
-
-      {/* Hàng 1: Dải chỉ số chính bất đối xứng */}
+      {/* Hàng 1: Cuộn giấy máy tính tiền + Card số lượng (gộp KH nếu 1 khách) + Trạng thái đối chiếu */}
       <KpiStrip
         totalAfterVat={kpiStats.totalAfterVat}
         prevMonthAfterVat={kpiStats.prevMonthAfterVat}
@@ -201,25 +226,28 @@ export default function DashboardPage() {
         totalVat={kpiStats.totalVat}
         invoiceCount={kpiStats.invoiceCount}
         uniqueBuyerCount={kpiStats.uniqueBuyerCount}
+        singleTopBuyer={singleTopBuyer}
         latestSnapshot={activeSnapshot}
         isAllMonths={selectedMonth === 'ALL'}
       />
 
-      {/* Hàng 2: Biểu đồ đa tháng (8 cột) + Top khách hàng (4 cột) */}
+      {/* Hàng 2: Biểu đồ luôn đủ 6 tháng (+ Top khách hàng nếu >= 2 khách) */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <div className="xl:col-span-8">
+        <div className={showSeparateTopBuyers ? 'xl:col-span-8' : 'xl:col-span-12'}>
           <MonthlyTrendChart
             data={monthlySeries}
             selectedMonth={selectedMonth}
             onSelectMonth={setSelectedMonth}
           />
         </div>
-        <div className="xl:col-span-4">
-          <TopBuyersPanel
-            buyers={topBuyers}
-            periodTotal={kpiStats.totalAfterVat}
-          />
-        </div>
+        {showSeparateTopBuyers && (
+          <div className="xl:col-span-4">
+            <TopBuyersPanel
+              buyers={topBuyers}
+              periodTotal={kpiStats.totalAfterVat}
+            />
+          </div>
+        )}
       </div>
 
       {/* Hàng 3: Bảng tổng hợp các tháng */}

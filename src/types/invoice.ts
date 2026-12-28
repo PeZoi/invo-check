@@ -14,14 +14,14 @@ export interface Invoice {
   preTaxAmount?: number;
   /** Tiền thuế GTGT */
   vatAmount?: number;
-  /** Ngày phát hành ghi trên hoá đơn PDF (YYYY-MM-DD), dùng tham khảo */
+  /** Ngày lập ghi trên hoá đơn PDF (YYYY-MM-DD) — nguồn mặc định xác định kỳ hoá đơn */
   invoiceDate?: string;
   /**
-   * Ngày giờ thêm hoá đơn (ISO 8601) — cột mốc chính để phân nhóm vào tháng.
-   * Mặc định là thời điểm upload và có thể chỉnh sửa linh hoạt.
+   * Ngày giờ thêm hoá đơn vào ứng dụng (ISO 8601).
+   * Tách biệt với ngày lập hoá đơn và kỳ hạch toán.
    */
   addedAt: string;
-  /** Kỳ hạch toán dẫn xuất từ addedAt, định dạng "YYYY-MM" (ví dụ: "2026-10") */
+  /** Kỳ hoá đơn, định dạng "YYYY-MM" (mặc định lấy theo invoiceDate, fallback addedAt, cho phép sửa tay) */
   accountingMonth: string;
   /** Tên file PDF nguồn hoặc "Nhập thủ công" */
   sourceFileName: string;
@@ -45,6 +45,8 @@ export interface DraftInvoice {
   preTaxAmount?: number;
   vatAmount?: number;
   invoiceDate?: string;
+  /** Kỳ hoá đơn (YYYY-MM), mặc định lấy từ invoiceDate, fallback sang addedAt, cho phép sửa tay */
+  accountingMonth: string;
   addedAt: string;
   sourceFileName: string;
   sourcePages: number[];
@@ -52,6 +54,9 @@ export interface DraftInvoice {
   fileIndex: number;
   confidence: DraftConfidence;
   warnings: string[];
+  /** Đánh dấu hoá đơn trùng số đã lưu hoặc trùng trong cùng đợt tải lên */
+  isDuplicate?: boolean;
+  duplicateScope?: 'existing' | 'in_batch';
   rawSnippet?: string;
   selected: boolean;
 }

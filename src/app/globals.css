@@ -1,50 +1,156 @@
 @import "tailwindcss";
 
+/* Biến CSS động theo chế độ Sáng / Tối (chuẩn Tailwind CSS v4) */
+:root {
+  --token-paper: #f6f4ee;
+  --token-surface: #fffdf8;
+  --token-surface-subtle: #efece3;
+  --token-ink: #14211c;
+  --token-muted: #55625b;
+  --token-line: #dcd8cc;
+  --token-line-strong: #c7c1b2;
+
+  --token-ledger: #0f5c45;
+  --token-ledger-solid: #0f5c45;
+  --token-ledger-hover: #0b4936;
+  --token-ledger-soft: #e2efe8;
+  --token-ledger-border: #b6d8c6;
+
+  --token-stamp: #b5341f;
+  --token-stamp-solid: #b5341f;
+  --token-stamp-hover: #962918;
+  --token-stamp-soft: #fbeae7;
+  --token-stamp-border: #efc1b8;
+
+  --token-rust: #a34b0b;
+  --token-rust-soft: #fceddf;
+  --token-rust-border: #ecc8a8;
+
+  --token-amber: #8a5700;
+  --token-amber-soft: #fbefd5;
+  --token-amber-border: #e6cb91;
+
+  --token-blue: #2447b3;
+  --token-blue-soft: #e8eefc;
+  --token-blue-border: #bfd0f7;
+
+  --token-sidebar-bg: #14211c;
+  --token-sidebar-fg: #f6f4ee;
+
+  --token-lime: #c9f26b;
+}
+
+/* ==========================================================================
+   Chế độ tối — "Bàn soát sổ ban đêm" (đạt tương phản WCAG AA)
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  --token-paper: #111815;
+  --token-surface: #18221e;
+  --token-surface-subtle: #202d27;
+  --token-ink: #f1efe8;
+  --token-muted: #a6b2ab;
+  --token-line: #2b3a33;
+  --token-line-strong: #3d5148;
+
+  --token-ledger: #42c596;
+  --token-ledger-solid: #157a58;
+  --token-ledger-hover: #106447;
+  --token-ledger-soft: #133126;
+  --token-ledger-border: #235744;
+
+  --token-stamp: #f2816e;
+  --token-stamp-solid: #b5341f;
+  --token-stamp-hover: #992a18;
+  --token-stamp-soft: #351b18;
+  --token-stamp-border: #63312b;
+
+  --token-rust: #f09c56;
+  --token-rust-soft: #332013;
+  --token-rust-border: #613d23;
+
+  --token-amber: #ebb84d;
+  --token-amber-soft: #332710;
+  --token-amber-border: #614a1d;
+
+  --token-blue: #80a8ff;
+  --token-blue-soft: #17233f;
+  --token-blue-border: #2d4375;
+
+  --token-sidebar-bg: #0c1310;
+  --token-sidebar-fg: #f1efe8;
+}
+
+/* Giữ nguyên màu sáng chuẩn "Sổ cái số" cho Landing Page dù app đang ở chế độ tối */
+html.dark .landing-root {
+  color-scheme: light;
+  --token-paper: #f6f4ee;
+  --token-surface: #fffdf8;
+  --token-surface-subtle: #efece3;
+  --token-ink: #14211c;
+  --token-muted: #55625b;
+  --token-line: #dcd8cc;
+  --token-line-strong: #c7c1b2;
+  --token-ledger: #0f5c45;
+  --token-ledger-solid: #0f5c45;
+  --token-ledger-soft: #e2efe8;
+  --token-stamp: #b5341f;
+  --token-amber: #8a5700;
+  --token-amber-soft: #fbefd5;
+}
+
 @theme inline {
-  /* App fonts */
+  /* App fonts ("Bàn soát sổ" — không dùng serif trong app) */
   --font-sans: var(--font-sans-app), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-ibm-plex-mono-app), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Landing fonts ("Sổ cái số") */
   --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
   --font-landing-sans: var(--font-be-vietnam-pro), var(--font-sans-app), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-landing-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-landing-mono: var(--font-ibm-plex-mono), var(--font-ibm-plex-mono-app), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* App tokens (giữ nguyên để không ảnh hưởng các trang ứng dụng) */
-  --color-canvas: #f5f3ee;
-  --color-surface-warm: #faf9f5;
-  --color-surface-subtle: #edeae2;
-  --color-border-subtle: #e5e0d5;
-  --color-border-strong: #d3ccbe;
+  /* Ánh xạ màu Tailwind v4 tới biến runtime động (--token-*) */
+  --color-paper: var(--token-paper);
+  --color-surface: var(--token-surface);
+  --color-surface-subtle: var(--token-surface-subtle);
+  --color-ink: var(--token-ink);
+  --color-muted: var(--token-muted);
+  --color-line: var(--token-line);
+  --color-line-strong: var(--token-line-strong);
 
-  --color-ink-primary: #101828;
-  --color-ink-secondary: #475467;
-  --color-ink-muted: #667085;
+  --color-ledger: var(--token-ledger);
+  --color-ledger-solid: var(--token-ledger-solid);
+  --color-ledger-hover: var(--token-ledger-hover);
+  --color-ledger-soft: var(--token-ledger-soft);
+  --color-ledger-border: var(--token-ledger-border);
 
-  --color-brand: #102a43;
-  --color-brand-hover: #0a1d30;
-  --color-brand-subtle: #eef3f7;
-  --color-brand-border: #c5d6e6;
+  --color-stamp: var(--token-stamp);
+  --color-stamp-solid: var(--token-stamp-solid);
+  --color-stamp-hover: var(--token-stamp-hover);
+  --color-stamp-soft: var(--token-stamp-soft);
+  --color-stamp-border: var(--token-stamp-border);
 
-  --color-accent: #b45309;
-  --color-accent-hover: #92400e;
-  --color-accent-subtle: #fef7ec;
+  --color-rust: var(--token-rust);
+  --color-rust-soft: var(--token-rust-soft);
+  --color-rust-border: var(--token-rust-border);
 
-  /* Landing tokens ("Sổ cái số") */
-  --color-paper: #f6f4ee;
-  --color-surface: #fffdf8;
-  --color-ink: #14211c;
-  --color-muted: #55625b;
-  --color-line: #dcd8cc;
-  --color-ledger: #0f5c45;
-  --color-ledger-soft: #e2efe8;
-  --color-stamp: #b5341f;
-  --color-amber: #8a5700;
-  --color-amber-soft: #fbefd5;
-  --color-lime: #c9f26b;
+  --color-amber: var(--token-amber);
+  --color-amber-soft: var(--token-amber-soft);
+  --color-amber-border: var(--token-amber-border);
 
-  /* Shadows & Radii for Landing */
+  --color-blue: var(--token-blue);
+  --color-blue-soft: var(--token-blue-soft);
+  --color-blue-border: var(--token-blue-border);
+
+  --color-sidebar-bg: var(--token-sidebar-bg);
+  --color-sidebar-fg: var(--token-sidebar-fg);
+
+  --color-lime: var(--token-lime);
+
+  /* Shadows & Easing */
   --shadow-ledger: 0 1px 2px rgb(20 33 28 / 0.06), 0 24px 48px -24px rgb(20 33 28 / 0.18);
+  --shadow-card: 0 1px 2px rgb(20 33 28 / 0.05);
+  --shadow-float: 0 12px 32px -8px rgb(20 33 28 / 0.18);
   --ease-ledger: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -55,20 +161,85 @@
 
   html,
   body {
-    background-color: #f5f3ee;
-    color: #101828;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
     font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 22px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   * {
-    border-color: #e5e0d5;
+    border-color: var(--color-line);
+  }
+
+  :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-ledger);
+    outline-offset: 2px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Thang chữ chuẩn App — "Bàn soát sổ"
+   ========================================================================== */
+.app-page-title {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+.app-kpi-hero {
+  font-family: var(--font-mono);
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-kpi-num {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-card-title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.app-body {
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+
+.app-subtext {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.app-col-head {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--color-muted);
 }
 
 /* ==========================================================================
@@ -241,6 +412,34 @@
   animation: ledger-spin-slow 24s linear infinite;
 }
 
+/* Viền nét đứt chạy vòng 1s khi kéo thả file */
+@keyframes dash-march {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-dash-march {
+  animation: dash-march 1s linear infinite;
+}
+
+/* Vạch quét dọc 1.2s khi đang đọc trang PDF */
+@keyframes pdf-scan-beam {
+  0% {
+    transform: translateY(0%);
+  }
+  50% {
+    transform: translateY(380%);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+.animate-pdf-scan {
+  animation: pdf-scan-beam 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing-marquee-track {
     animation: none !important;
@@ -261,21 +460,21 @@
   }
 }
 
-/* Thanh cuộn tinh gọn tông ấm cho bảng dữ liệu mật độ cao */
+/* Thanh cuộn tinh gọn tự động theo chế độ Sáng / Tối */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #edeae2;
+  background: var(--token-surface-subtle);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c7bfb0;
+  background: var(--token-line-strong);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9f9685;
+  background: var(--token-muted);
 }

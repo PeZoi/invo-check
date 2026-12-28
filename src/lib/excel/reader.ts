@@ -31,6 +31,141 @@ export async function readExcelWorkbook(file: File): Promise<LoadedWorkbook> {
 }
 
 /**
+ * Nhận diện kỳ tháng ("YYYY-MM") từ tên sheet Excel (ví dụ: "102026" -> "2026-10",
+ * "T09-2026" -> "2026-09", "2026-12" -> "2026-12", "Thang 10 2026" -> "2026-10").
+ * Trả về null nếu tên sheet không biểu diễn một tháng cụ thể (ví dụ: "TongHop", "DS_KH").
+ */
+export function parseMonthFromSheetName(sheetName: string): string | null {
+  const norm = normalizeVietnamese(sheetName);
+  if (!norm) return null;
+
+  const makeYm = (yearNum: number, monthNum: number): string | null => {
+    if (yearNum < 2000 || yearNum > 2100) return null;
+    if (monthNum < 1 || monthNum > 12) return null;
+    return `${yearNum}-${String(monthNum).padStart(2, '0')}`;
+  };
+
+  // 1. Dạng 6 chữ số liền nhau: MMYYYY (vd: 102026) hoặc YYYYMM (vd: 202610)
+  const compact = norm.replace(/\s+/g, '');
+  const mmyyyy = compact.match(/(?:^|[^0-9])(0?[1-9]|1[0-2])(20\d{2})(?:$|[^0-9])/);
+  if (mmyyyy) {
+    return makeYm(Number.parseInt(mmyyyy[2], 10), Number.parseInt(mmyyyy[1], 10));
+  }
+  const yyyymm = compact.match(/(?:^|[^0-9])(20\d{2})(0[1-9]|1[0-2])(?:$|[^0-9])/);
+  if (yyyymm) {
+    return makeYm(Number.parseInt(yyyymm[1], 10), Number.parseInt(yyyymm[2], 10));
+  }
+
+  // 2. Dạng YYYY[-_/. ]MM
+  const yyyySepMm = norm.match(/(?:^|[^0-9])(20\d{2})\s*[-_/. ]\s*(0?[1-9]|1[0-2])(?:$|[^0-9])/);
+  if (yyyySepMm) {
+    return makeYm(Number.parseInt(yyyySepMm[1], 10), Number.parseInt(yyyySepMm[2], 10));
+  }
+
+  // 3. Dạng (thang|t)? MM[-_/. ]YYYY
+  const mmSepYyyy = norm.match(
+    /(?:^|[^0-9])(?:thang\s*|t\s*)?(0?[1-9]|1[0-2])\s*[-_/. ]\s*(20\d{2})(?:$|[^0-9])/
+  );
+  if (mmSepYyyy) {
+    return makeYm(Number.parseInt(mmSepYyyy[2], 10), Number.parseInt(mmSepYyyy[1], 10));
+  }
+
+  // 4. Dạng T10-26, T10/26, Thang 10-26 (năm 2 chữ số)
+  const shortYear = norm.match(
+    /(?:^|[^0-9a-z])(?:thang\s*|t\s*)(0?[1-9]|1[0-2])\s*[-_/. ]\s*(\d{2})(?:$|[^0-9])/
+  );
+  if (shortYear) {
+    return makeYm(2000 + Number.parseInt(shortYear[2], 10), Number.parseInt(shortYear[1], 10));
+  }
+
+  return null;
+}
+
+export interface SheetPeriodCheck {
+  isMismatch: boolean;
+  sheetMonth: string | null;
+  suggestedSheet: string | null;
+}
+
+/**
+ * Kiểm tra kỳ đang chọn có đang lệch với sheet Excel đang đối chiếu hay không.
+ */
+export function checkSheetPeriodMismatch(
+  accountingMonth: string,
+  selectedSheet: string | null,
+  sheetNames: string[]
+): SheetPeriodCheck {
+  const suggestedSheet = suggestSheetForMonth(sheetNames, accountingMonth);
+  if (!selectedSheet) {
+    return { isMismatch: false, sheetMonth: null, suggestedSheet };
+  }
+
+  const sheetMonth = parseMonthFromSheetName(selectedSheet);
+  const isMismatch =
+    (sheetMonth !== null && sheetMonth !== accountingMonth) ||
+    (suggestedSheet !== null && suggestedSheet !== selectedSheet);
+
+  return {
+    isMismatch,
+    sheetMonth,
+    suggestedSheet,
+  };
+}
+
+export interface SheetYearGroup {
+  year: number;
+  sheets: Array<{ name: string; ym: string }>;
+}
+
+export interface GroupedSheets {
+  suggested: string | null;
+  yearGroups: SheetYearGroup[];
+  otherSheets: string[];
+}
+
+/**
+ * Nhóm danh sách sheet cho Modal chọn sheet:
+ * - Đưa sheet gợi ý lên đầu (nếu có trong danh sách)
+ * - Các sheet có tháng/năm nhóm theo năm, xếp năm mới nhất trước, tháng mới nhất trước
+ * - Các sheet không phải tháng đưa vào nhóm "Khác"
+ */
+export function groupSheetsByYear(
+  sheetNames: string[],
+  suggestedSheet: string | null
+): GroupedSheets {
+  const suggested =
+    suggestedSheet && sheetNames.includes(suggestedSheet) ? suggestedSheet : null;
+
+  const byYear = new Map<number, Array<{ name: string; ym: string }>>();
+  const otherSheets: string[] = [];
+
+  for (const name of sheetNames) {
+    const ym = parseMonthFromSheetName(name);
+    if (ym) {
+      const year = Number.parseInt(ym.slice(0, 4), 10);
+      const list = byYear.get(year) || [];
+      list.push({ name, ym });
+      byYear.set(year, list);
+    } else {
+      otherSheets.push(name);
+    }
+  }
+
+  const yearGroups: SheetYearGroup[] = Array.from(byYear.entries())
+    .sort(([a], [b]) => b - a)
+    .map(([year, list]) => ({
+      year,
+      sheets: list.sort((a, b) => b.ym.localeCompare(a.ym) || b.name.localeCompare(a.name)),
+    }));
+
+  return {
+    suggested,
+    yearGroups,
+    otherSheets,
+  };
+}
+
+/**
  * Tự động gợi ý tên sheet khớp nhất với kỳ tháng đang đối chiếu (vd: "2026-10" -> "102026", "10-2026", "T10").
  */
 export function suggestSheetForMonth(
@@ -402,4 +537,76 @@ export function extractSheetData(
     overrideMapping,
     preferredOwnerColumn
   );
+}
+
+export interface CrossSheetMatch {
+  sheetName: string;
+  sheetMonth: string | null;
+  excelRowNumber: number;
+  owner: string;
+  customer: string;
+  afterVatAmount: number | null;
+  beforeVatAmount: number | null;
+}
+
+export interface CrossSheetSearchResult {
+  searchedSheetsCount: number;
+  matchesByInvoiceNo: Record<string, CrossSheetMatch[]>;
+}
+
+/**
+ * Quét các sheet khác trong cùng workbook Excel để tìm các hoá đơn đang bị "thiếu trên Excel"
+ * ở sheet hiện tại — giúp nhân viên kinh doanh biết ngay kế toán ghi trễ sang tháng khác hay bỏ sót.
+ */
+export function findMissingInvoicesInOtherSheets(
+  workbook: XLSX.WorkBook,
+  sheetNames: string[],
+  currentSheetName: string,
+  missingNormalizedNumbers: string[],
+  preferredOwnerColumn?: string
+): CrossSheetSearchResult {
+  const targetSet = new Set(missingNormalizedNumbers.filter(Boolean));
+  const matchesByInvoiceNo: Record<string, CrossSheetMatch[]> = {};
+
+  if (targetSet.size === 0) {
+    return { searchedSheetsCount: 0, matchesByInvoiceNo };
+  }
+
+  const otherSheets = sheetNames.filter((name) => name !== currentSheetName);
+  let searchedSheetsCount = 0;
+
+  for (const sheetName of otherSheets) {
+    try {
+      const parsed = extractSheetData(
+        workbook,
+        sheetName,
+        undefined,
+        preferredOwnerColumn
+      );
+      searchedSheetsCount++;
+      const sheetMonth = parseMonthFromSheetName(sheetName);
+
+      for (const row of parsed.rows) {
+        if (!row.normalizedInvoiceNo || !targetSet.has(row.normalizedInvoiceNo)) continue;
+        const list = matchesByInvoiceNo[row.normalizedInvoiceNo] || [];
+        list.push({
+          sheetName,
+          sheetMonth,
+          excelRowNumber: row.excelRowNumber,
+          owner: row.owner,
+          customer: row.customer,
+          afterVatAmount: row.afterVatAmount,
+          beforeVatAmount: row.beforeVatAmount,
+        });
+        matchesByInvoiceNo[row.normalizedInvoiceNo] = list;
+      }
+    } catch {
+      // Bỏ qua sheet không đọc được định dạng chuẩn
+    }
+  }
+
+  return {
+    searchedSheetsCount,
+    matchesByInvoiceNo,
+  };
 }

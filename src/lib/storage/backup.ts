@@ -1,12 +1,15 @@
 import * as XLSX from 'xlsx';
 import { DEFAULT_SETTINGS, type AmountCompareMode, type AppSettings, type Invoice } from '@/types/invoice';
 import type { ReconciliationSummarySnapshot } from '@/types/reconciliation';
+import { saveLastBackupAt } from '@/lib/storage/adapter';
 import {
+  deriveAccountingMonth,
   formatDateTimeDisplay,
   generateId,
+  isValidAccountingMonth,
+  normalizeInvoiceNo,
   normalizeVietnamese,
   parseVietnameseAmount,
-  toAccountingMonth,
 } from '@/lib/utils/format';
 
 export interface BackupPayload {
@@ -216,6 +219,58 @@ export function downloadBackupExcel(
 
   const stamp = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(workbook, `invocheck-backup-${stamp}.xlsx`);
+  saveLastBackupAt(exportedAt);
+}
+
+export interface RestorePreviewStats {
+  incomingCount: number;
+  toAdd: number;
+  duplicates: number;
+  toOverwrite: number;
+  historyCount: number;
+}
+
+/**
+ * Tính trước số hoá đơn sẽ thêm, trùng hoặc bị ghi đè khi khôi phục file sao lưu Excel.
+ */
+export function computeRestorePreview(
+  existingInvoices: Invoice[],
+  incomingPayload: BackupPayload,
+  mode: 'merge' | 'replace'
+): RestorePreviewStats {
+  const existingIds = new Set(existingInvoices.map((i) => i.id));
+  const existingMonthNo = new Set(
+    existingInvoices.map((i) => `${i.accountingMonth}::${normalizeInvoiceNo(i.invoiceNumber)}`)
+  );
+
+  let duplicates = 0;
+  let freshCount = 0;
+
+  for (const inv of incomingPayload.invoices) {
+    const isDup =
+      existingIds.has(inv.id) ||
+      existingMonthNo.has(`${inv.accountingMonth}::${normalizeInvoiceNo(inv.invoiceNumber)}`);
+    if (isDup) duplicates++;
+    else freshCount++;
+  }
+
+  if (mode === 'merge') {
+    return {
+      incomingCount: incomingPayload.invoices.length,
+      toAdd: freshCount,
+      duplicates,
+      toOverwrite: 0,
+      historyCount: incomingPayload.reconciliationHistory.length,
+    };
+  }
+
+  return {
+    incomingCount: incomingPayload.invoices.length,
+    toAdd: freshCount,
+    duplicates,
+    toOverwrite: existingInvoices.length,
+    historyCount: incomingPayload.reconciliationHistory.length,
+  };
 }
 
 function getRowField(row: Record<string, unknown>, candidates: string[]): unknown {
@@ -333,9 +388,27 @@ export async function parseBackupExcel(file: File): Promise<BackupPayload> {
     );
 
     const monthStr = monthRaw ? String(monthRaw).trim() : '';
-    const accountingMonth = /^\d{4}-\d{2}$/.test(monthStr)
+    const invoiceDateRaw = getRowField(row, [
+      'Ngày trên hoá đơn',
+      'Ngày trên hóa đơn',
+      'Ngày hoá đơn',
+      'Ngày hóa đơn',
+      'invoiceDate',
+    ]);
+    let normalizedInvoiceDate: string | undefined;
+    if (invoiceDateRaw !== undefined && invoiceDateRaw !== null && String(invoiceDateRaw).trim() !== '') {
+      const rawStr = String(invoiceDateRaw).trim();
+      const vnDate = rawStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (vnDate) {
+        normalizedInvoiceDate = `${vnDate[3]}-${vnDate[2].padStart(2, '0')}-${vnDate[1].padStart(2, '0')}`;
+      } else {
+        normalizedInvoiceDate = rawStr;
+      }
+    }
+
+    const accountingMonth = isValidAccountingMonth(monthStr)
       ? monthStr
-      : toAccountingMonth(addedAt);
+      : deriveAccountingMonth(normalizedInvoiceDate, addedAt);
 
     const totalAmount =
       parseVietnameseAmount(
@@ -354,7 +427,6 @@ export async function parseBackupExcel(file: File): Promise<BackupPayload> {
 
     const symbolRaw = getRowField(row, ['Ký hiệu', 'invoiceSymbol']);
     const buyerTaxRaw = getRowField(row, ['Mã số thuế', 'MST', 'buyerTaxCode']);
-    const invoiceDateRaw = getRowField(row, ['Ngày trên hoá đơn', 'Ngày trên hóa đơn', 'invoiceDate']);
     const buyerNameRaw = getRowField(row, ['Tên người mua / Đơn vị', 'Tên người mua', 'buyerName']);
     const sourceFileRaw = getRowField(row, ['File nguồn', 'sourceFileName']);
     const noteRaw = getRowField(row, ['Ghi chú', 'note']);
@@ -368,7 +440,7 @@ export async function parseBackupExcel(file: File): Promise<BackupPayload> {
       totalAmount,
       preTaxAmount: preTaxParsed !== null ? preTaxParsed : undefined,
       vatAmount: vatParsed !== null ? vatParsed : undefined,
-      invoiceDate: invoiceDateRaw ? String(invoiceDateRaw).trim() : undefined,
+      invoiceDate: normalizedInvoiceDate,
       addedAt,
       accountingMonth,
       sourceFileName: sourceFileRaw ? String(sourceFileRaw).trim() : 'Khôi phục Excel',

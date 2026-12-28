@@ -45,9 +45,9 @@ export function MonthSelector({
       options={options}
       ariaLabel="Chọn kỳ tháng"
       align="right"
-      minMenuWidth={190}
+      minMenuWidth={200}
       leadingIcon={<Calendar className="w-4 h-4" strokeWidth={1.75} />}
-      className={cn('w-auto min-w-[168px]', className)}
+      className={cn('w-auto min-w-[164px]', className)}
       searchPlaceholder="Tìm kỳ tháng..."
     />
   );

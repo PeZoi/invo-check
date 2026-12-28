@@ -53,11 +53,13 @@ export function PdfPagePreview({ file, pages, onClose }: PdfPagePreviewProps) {
   }, [file, currentPageNumber]);
 
   return (
-    <div className="border border-[#E5E0D5] rounded-xl bg-[#F5F3EE] flex flex-col overflow-hidden h-full">
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-white border-b border-[#ECE8DF]">
+    <div className="border border-line rounded-[12px] bg-paper flex flex-col overflow-hidden h-full">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-surface border-b border-line">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-[#101828] truncate">{file.name}</div>
-          <div className="text-[11px] text-[#667085]">
+          <div className="text-[13px] font-semibold text-ink truncate" title={file.name}>
+            {file.name}
+          </div>
+          <div className="text-[12px] text-muted">
             Trang {currentPageNumber} ({pageIdx + 1}/{safePages.length} trang của hoá đơn)
           </div>
         </div>
@@ -92,16 +94,16 @@ export function PdfPagePreview({ file, pages, onClose }: PdfPagePreviewProps) {
 
       <div className="flex-1 overflow-auto p-3 flex items-start justify-center relative min-h-[360px]">
         {loading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#F5F3EE]/80 z-10">
-            <Loader2 className="w-5 h-5 animate-spin text-[#102A43]" />
+          <div className="absolute inset-0 flex items-center justify-center bg-paper/80 z-10">
+            <Loader2 className="w-5 h-5 animate-spin text-ledger" />
           </div>
         )}
         {error ? (
-          <div className="text-xs text-red-700 p-4 text-center">{error}</div>
+          <div className="text-[13px] text-stamp p-4 text-center">{error}</div>
         ) : (
           <canvas
             ref={canvasRef}
-            className="max-w-full h-auto border border-[#D3CCBE] rounded shadow-sm bg-white"
+            className="max-w-full h-auto border border-line-strong rounded-[8px] shadow-sm bg-white"
           />
         )}
       </div>
