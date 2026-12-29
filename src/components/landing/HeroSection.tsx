@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowDownRight, FileUp, HardDrive } from 'lucide-react';
+import { ArrowDownRight, FileUp, HardDrive, PlayCircle } from 'lucide-react';
 import { HERO_CONTENT } from '@/lib/landing-content';
 import { HeroHeadline } from '@/components/landing/HeroHeadline';
 import { HeroReconciliationStage } from '@/components/landing/HeroReconciliationStage';
@@ -57,11 +57,20 @@ export function HeroSection() {
               </a>
             </div>
 
-            {/* Dòng lưu ý nhỏ */}
-            <p className="landing-small mt-5 inline-flex items-center gap-2 text-muted">
-              <HardDrive className="h-4 w-4 shrink-0 text-ledger" strokeWidth={1.85} aria-hidden="true" />
-              <span>{HERO_CONTENT.storageNote}</span>
-            </p>
+            {/* Dòng lưu ý nhỏ + lối tắt xem nhanh video 34s */}
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+              <p className="landing-small inline-flex items-center gap-2 text-muted">
+                <HardDrive className="h-4 w-4 shrink-0 text-ledger" strokeWidth={1.85} aria-hidden="true" />
+                <span>{HERO_CONTENT.storageNote}</span>
+              </p>
+              <a
+                href="#video-gioi-thieu"
+                className="landing-small inline-flex items-center gap-1.5 font-semibold text-ledger hover:underline"
+              >
+                <PlayCircle className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>Xem video giới thiệu (34s)</span>
+              </a>
+            </div>
           </div>
 
           {/* Cột phải (6/12 trên desktop, bên dưới trên mobile): Minh hoạ đối chiếu dựng bằng HTML */}

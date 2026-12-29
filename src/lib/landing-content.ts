@@ -120,6 +120,26 @@ export const HERO_CONTENT = {
   },
 } as const;
 
+export const VIDEO_SECTION_CONTENT = {
+  id: 'video-gioi-thieu',
+  eyebrow: 'XEM TRỰC QUAN · 34 GIÂY',
+  title: 'Toàn bộ quy trình soát sổ trong 34 giây',
+  lead: 'Xem InvoCheck tự đọc file PDF nhiều trang, xếp kỳ theo ngày lập, nối sợi chỉ đối chiếu Excel và gom sẵn tin nhắn gửi kế toán.',
+  videoSrc: '/videos/invocheck-intro.mp4',
+  posterSrc: '/videos/invocheck-intro-poster.jpg',
+  durationLabel: '0:34',
+  playButtonLabel: 'Phát video giới thiệu InvoCheck (34 giây)',
+  replayLabel: 'Xem lại từ đầu',
+  ctaLabel: 'Mở ứng dụng dùng ngay',
+  ctaHref: '/invoices?upload=1',
+  chapters: [
+    { timeLabel: '0:00', seconds: 0, title: 'Nỗi lo cuối tháng', desc: '3 rủi ro dễ gặp khi dò tay' },
+    { timeLabel: '0:05', seconds: 5.2, title: 'Đọc PDF & chống trùng', desc: 'Tự tách trang, xếp kỳ theo ngày lập' },
+    { timeLabel: '0:12', seconds: 12.4, title: 'Dải nối sợi chỉ', desc: 'Phát hiện lệch tiền & nhầm KD' },
+    { timeLabel: '0:22', seconds: 21.8, title: 'Gửi kế toán & chốt sổ', desc: 'Copy tin nhắn 1 chạm, tổng quan' },
+  ],
+} as const;
+
 export const SAMPLE_INVOICE_ROWS: readonly SampleInvoiceRow[] = [
   {
     id: 'hd-001',

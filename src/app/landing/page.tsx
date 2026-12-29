@@ -1,6 +1,7 @@
 import { Navbar } from '@/components/landing/Navbar';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { PainPointsMarquee } from '@/components/landing/PainPointsMarquee';
+import { ProductVideoSection } from '@/components/landing/ProductVideoSection';
 import { HowItWorksSection } from '@/components/landing/HowItWorksSection';
 import { FeaturesBentoSection } from '@/components/landing/FeaturesBentoSection';
 import { InteractiveDemoSection } from '@/components/landing/InteractiveDemoSection';
@@ -16,6 +17,7 @@ export default function LandingPage() {
       <main id="noi-dung-chinh">
         <HeroSection />
         <PainPointsMarquee />
+        <ProductVideoSection />
         <HowItWorksSection />
         <FeaturesBentoSection />
         <InteractiveDemoSection />
