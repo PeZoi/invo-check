@@ -15,17 +15,27 @@ import {
 import {
   requestPasswordResetEmailAction,
   resetPasswordWithEmailCodeAction,
+  verifyPasswordResetCodeAction,
 } from '@/lib/auth/actions';
 import { TurnstileWidget } from './TurnstileWidget';
+import { cn } from '@/lib/utils/cn';
 
 const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+type ResetStep = 'request' | 'verify' | 'password';
+
+const STEP_LABELS: Array<{ key: ResetStep; num: number; label: string }> = [
+  { key: 'request', num: 1, label: 'Tài khoản' },
+  { key: 'verify', num: 2, label: 'Mã 6 số' },
+  { key: 'password', num: 3, label: 'Mật khẩu mới' },
+];
 
 export function ResetPasswordForm() {
   const prefersReduced = useReducedMotion();
   const [isPending, startTransition] = useTransition();
 
   const [username, setUsername] = useState('');
-  const [emailStep, setEmailStep] = useState<'request' | 'confirm'>('request');
+  const [step, setStep] = useState<ResetStep>('request');
   const [emailCode, setEmailCode] = useState('');
   const [emailRequestNotice, setEmailRequestNotice] = useState<string | null>(null);
 
@@ -44,6 +54,7 @@ export function ResetPasswordForm() {
     setSuccessMessage(null);
   };
 
+  // Bước 1: Gửi mã 6 số qua email khôi phục
   const handleRequestEmailCode = (e: React.FormEvent) => {
     e.preventDefault();
     resetFeedback();
@@ -62,11 +73,44 @@ export function ResetPasswordForm() {
       }
 
       setEmailRequestNotice(res.message);
-      setEmailStep('confirm');
+      setEmailCode('');
+      setStep('verify');
     });
   };
 
-  const handleConfirmEmailReset = (e: React.FormEvent) => {
+  // Bước 2: Xác minh mã 6 số trước khi cho đổi mật khẩu
+  const handleVerifyCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    resetFeedback();
+
+    if (emailCode.trim().length !== 6) {
+      setError('Vui lòng nhập đủ 6 chữ số trong email.');
+      setShakeKey((k) => k + 1);
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await verifyPasswordResetCodeAction({
+        username,
+        code: emailCode,
+        turnstileToken,
+      });
+
+      setTurnstileReset((n) => n + 1);
+      if (!res.ok) {
+        setError(res.error);
+        setShakeKey((k) => k + 1);
+        return;
+      }
+
+      setNewPassword('');
+      setConfirmPassword('');
+      setStep('password');
+    });
+  };
+
+  // Bước 3: Đặt mật khẩu mới sau khi mã đã được xác minh
+  const handleConfirmNewPassword = (e: React.FormEvent) => {
     e.preventDefault();
     resetFeedback();
 
@@ -76,10 +120,8 @@ export function ResetPasswordForm() {
         code: emailCode,
         newPassword,
         confirmPassword,
-        turnstileToken,
       });
 
-      setTurnstileReset((n) => n + 1);
       if (!res.ok) {
         setError(res.error);
         setShakeKey((k) => k + 1);
@@ -112,6 +154,8 @@ export function ResetPasswordForm() {
     );
   }
 
+  const currentStepIdx = STEP_LABELS.findIndex((s) => s.key === step);
+
   return (
     <div className="space-y-5">
       <div>
@@ -130,6 +174,45 @@ export function ResetPasswordForm() {
         </p>
       </div>
 
+      {/* Thanh tiến độ 3 bước */}
+      <div className="flex items-center gap-2 text-[12px]">
+        {STEP_LABELS.map((s, idx) => {
+          const isDone = idx < currentStepIdx;
+          const isActive = idx === currentStepIdx;
+          return (
+            <React.Fragment key={s.key}>
+              <div
+                className={cn(
+                  'inline-flex items-center gap-1.5 font-medium whitespace-nowrap',
+                  isActive
+                    ? 'text-ledger font-semibold'
+                    : isDone
+                      ? 'text-ink'
+                      : 'text-muted'
+                )}
+              >
+                <span
+                  className={cn(
+                    'w-5 h-5 rounded-full inline-flex items-center justify-center font-mono text-[11px] font-semibold',
+                    isActive
+                      ? 'bg-ledger-solid text-[#FFFDF8]'
+                      : isDone
+                        ? 'bg-ledger-soft text-ledger border border-ledger-border'
+                        : 'bg-paper border border-line text-muted'
+                  )}
+                >
+                  {isDone ? '✓' : s.num}
+                </span>
+                <span>{s.label}</span>
+              </div>
+              {idx < STEP_LABELS.length - 1 && (
+                <div className="flex-1 h-px bg-line min-w-[12px]" />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+
       {error && (
         <motion.div
           key={`reset-err-${shakeKey}`}
@@ -143,7 +226,7 @@ export function ResetPasswordForm() {
         </motion.div>
       )}
 
-      {emailStep === 'request' ? (
+      {step === 'request' && (
         <form onSubmit={handleRequestEmailCode} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <label
@@ -187,8 +270,10 @@ export function ResetPasswordForm() {
             )}
           </button>
         </form>
-      ) : (
-        <form onSubmit={handleConfirmEmailReset} className="space-y-4" noValidate>
+      )}
+
+      {step === 'verify' && (
+        <form onSubmit={handleVerifyCode} className="space-y-4" noValidate>
           {emailRequestNotice && (
             <div className="rounded-[10px] border border-ledger-border bg-ledger-soft px-3.5 py-3 text-[13px] text-ledger">
               {emailRequestNotice}
@@ -200,18 +285,70 @@ export function ResetPasswordForm() {
               htmlFor="reset-email-code"
               className="block text-[13px] font-medium text-ink"
             >
-              Mã 6 số từ email (hạn 15 phút)
+              Nhập mã 6 số từ email (hạn 15 phút)
             </label>
             <input
               id="reset-email-code"
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
               maxLength={6}
               value={emailCode}
               onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))}
               placeholder="000000"
-              className="w-full h-11 rounded-[8px] border border-line bg-surface px-3.5 font-mono text-[16px] tracking-[0.25em] text-ink focus:outline-none focus:border-ledger focus:ring-2 focus:ring-ledger/15"
+              className="w-full h-11 rounded-[8px] border border-line bg-surface px-3.5 font-mono text-[18px] tracking-[0.28em] text-ink focus:outline-none focus:border-ledger focus:ring-2 focus:ring-ledger/15"
             />
+          </div>
+
+          <TurnstileWidget
+            onTokenChange={setTurnstileToken}
+            resetSignal={turnstileReset}
+          />
+
+          <button
+            type="submit"
+            disabled={isPending || emailCode.length !== 6}
+            className="w-full h-11 rounded-[8px] bg-ledger-solid hover:bg-ledger-hover disabled:opacity-60 text-[#FFFDF8] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            {isPending ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Đang xác minh...</span>
+              </>
+            ) : (
+              <>
+                <span>Xác minh mã</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={2} />
+              </>
+            )}
+          </button>
+
+          <div className="text-center">
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => {
+                resetFeedback();
+                setStep('request');
+                setTurnstileReset((n) => n + 1);
+              }}
+              className="text-[12.5px] text-muted hover:text-ink underline cursor-pointer"
+            >
+              Quay lại nhập username hoặc gửi lại mã mới
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === 'password' && (
+        <form onSubmit={handleConfirmNewPassword} className="space-y-4" noValidate>
+          <div className="rounded-[10px] border border-ledger-border bg-ledger-soft px-3.5 py-2.5 flex items-center gap-2 text-[13px] text-ledger">
+            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={2} />
+            <span>
+              Đã xác minh mã cho tài khoản <strong className="font-mono">{username.trim()}</strong>.
+              Hãy nhập mật khẩu mới.
+            </span>
           </div>
 
           <div className="space-y-1.5">
@@ -226,6 +363,7 @@ export function ResetPasswordForm() {
                 id="reset-email-new-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
+                autoFocus
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Tối thiểu 8 ký tự"
@@ -260,14 +398,9 @@ export function ResetPasswordForm() {
             />
           </div>
 
-          <TurnstileWidget
-            onTokenChange={setTurnstileToken}
-            resetSignal={turnstileReset}
-          />
-
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || newPassword.length < 8 || !confirmPassword}
             className="w-full h-11 rounded-[8px] bg-ledger-solid hover:bg-ledger-hover disabled:opacity-60 text-[#FFFDF8] text-[14px] font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isPending ? (

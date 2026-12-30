@@ -1241,6 +1241,13 @@ export type Database = {
           status: string
         }[]
       }
+      verify_password_reset_code_by_username: {
+        Args: { p_code: string; p_server_secret: string; p_username: string }
+        Returns: {
+          attempts_left: number
+          status: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

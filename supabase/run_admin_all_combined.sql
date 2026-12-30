@@ -5239,6 +5239,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+#variable_conflict use_column
 declare
   v_clean_username text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_username, '')));
   v_clean_code text := pg_catalog.btrim(coalesce(p_code, ''));
@@ -5275,7 +5276,7 @@ begin
 
   insert into public.auth_codes (user_id, purpose, code_hash, expires_at, attempts)
   values (v_uid, 'reset_password', v_code_hash, p_expires_at, 0)
-  on conflict (user_id, purpose) do update
+  on conflict on constraint auth_codes_pkey do update
     set code_hash = excluded.code_hash,
         expires_at = excluded.expires_at,
         attempts = 0;
@@ -5286,6 +5287,99 @@ $$;
 
 revoke all on function public.issue_password_reset_code_by_username(text, text, timestamptz, text) from public, anon, authenticated;
 grant execute on function public.issue_password_reset_code_by_username(text, text, timestamptz, text) to anon, authenticated;
+
+-- 1b. Kiểm tra mã 6 số trước khi cho nhập mật khẩu mới (chưa xoá mã để bước đổi mật khẩu xác minh lại)
+create or replace function public.verify_password_reset_code_by_username(
+  p_username text,
+  p_code text,
+  p_server_secret text
+)
+returns table (
+  status text,
+  attempts_left int
+)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_clean_username text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_username, '')));
+  v_clean_code text := pg_catalog.btrim(coalesce(p_code, ''));
+  v_uid uuid;
+  v_row public.auth_codes%rowtype;
+  v_expected text;
+  v_next_attempts int;
+begin
+  perform public._verify_server_action_secret(p_server_secret);
+
+  if v_clean_username = '' or v_clean_code !~ '^\d{6}$' then
+    return query select 'missing'::text, 0;
+    return;
+  end if;
+
+  select p.id into v_uid
+  from public.profiles p
+  where p.username = v_clean_username
+  limit 1;
+
+  if v_uid is null then
+    return query select 'missing'::text, 0;
+    return;
+  end if;
+
+  select * into v_row
+  from public.auth_codes
+  where user_id = v_uid and purpose = 'reset_password'
+  for update;
+
+  if not found then
+    return query select 'missing'::text, 0;
+    return;
+  end if;
+
+  if v_row.expires_at < now() then
+    delete from public.auth_codes where user_id = v_uid and purpose = 'reset_password';
+    return query select 'expired'::text, 0;
+    return;
+  end if;
+
+  if v_row.attempts >= 5 then
+    delete from public.auth_codes where user_id = v_uid and purpose = 'reset_password';
+    return query select 'too_many'::text, 0;
+    return;
+  end if;
+
+  v_expected := pg_catalog.encode(
+    extensions.digest(
+      pg_catalog.convert_to(v_uid::text || ':reset_password:' || v_clean_code, 'UTF8'),
+      'sha256'
+    ),
+    'hex'
+  );
+
+  if v_expected <> v_row.code_hash then
+    v_next_attempts := v_row.attempts + 1;
+    if v_next_attempts >= 5 then
+      delete from public.auth_codes where user_id = v_uid and purpose = 'reset_password';
+      return query select 'too_many'::text, 0;
+      return;
+    end if;
+
+    update public.auth_codes
+    set attempts = v_next_attempts
+    where user_id = v_uid and purpose = 'reset_password';
+
+    return query select 'invalid'::text, greatest(0, 5 - v_next_attempts);
+    return;
+  end if;
+
+  return query select 'ok'::text, greatest(0, 5 - v_row.attempts);
+end;
+$$;
+
+revoke all on function public.verify_password_reset_code_by_username(text, text, text) from public, anon, authenticated;
+grant execute on function public.verify_password_reset_code_by_username(text, text, text) to anon, authenticated;
 
 -- 2. Xác minh mã 6 số & cập nhật mật khẩu mới vào auth.users
 create or replace function public.confirm_password_reset_by_username(
@@ -5302,6 +5396,7 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+#variable_conflict use_column
 declare
   v_clean_username text := pg_catalog.lower(pg_catalog.btrim(coalesce(p_username, '')));
   v_clean_code text := pg_catalog.btrim(coalesce(p_code, ''));
