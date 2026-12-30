@@ -421,10 +421,26 @@ export default function SettingsPage() {
     }
   };
 
-  const scrollToSection = (id: SettingsSectionId) => {
+  useEffect(() => {
+    const syncFromHash = () => {
+      const raw = window.location.hash.replace(/^#(?:settings-)?/, '') as SettingsSectionId;
+      if (SETTINGS_NAV.some((item) => item.id === raw)) {
+        setActiveSection(raw);
+      }
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
+
+  const selectTab = (id: SettingsSectionId) => {
     setActiveSection(id);
-    const el = document.getElementById(`settings-${id}`);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof window !== 'undefined') {
+      const nextHash = `#settings-${id}`;
+      if (window.location.hash !== nextHash) {
+        window.history.replaceState(null, '', nextHash);
+      }
+    }
   };
 
   if (!hydrated) {
@@ -479,8 +495,9 @@ export default function SettingsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-6 items-start">
         <nav
+          role="tablist"
           aria-label="Mục lục cài đặt"
           className="lg:sticky lg:top-6 bg-surface border border-line rounded-[12px] p-2 flex flex-wrap lg:flex-col gap-1"
         >
@@ -490,12 +507,18 @@ export default function SettingsPage() {
             return (
               <button
                 key={item.id}
+                id={`tab-${item.id}`}
                 type="button"
-                onClick={() => scrollToSection(item.id)}
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`settings-${item.id}`}
+                onClick={() => selectTab(item.id)}
                 className={cn(
                   'flex-1 lg:flex-none flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] text-[13px] font-medium transition-colors cursor-pointer text-left',
                   isActive
-                    ? 'bg-ledger-soft text-ledger font-semibold'
+                    ? item.id === 'danger'
+                      ? 'bg-stamp-soft text-stamp font-semibold'
+                      : 'bg-ledger-soft text-ledger font-semibold'
                     : item.id === 'danger'
                       ? 'text-stamp hover:bg-stamp-soft/70'
                       : 'text-muted hover:text-ink hover:bg-paper'
@@ -508,9 +531,14 @@ export default function SettingsPage() {
           })}
         </nav>
 
-        <div className="space-y-6 min-w-0">
+        <div className="min-w-0">
           {/* 1. Tài khoản & Email khôi phục */}
-          <section id="settings-account" className="scroll-mt-6">
+          {activeSection === 'account' && (
+          <section
+            id="settings-account"
+            role="tabpanel"
+            aria-labelledby="tab-account"
+          >
             <Card>
               <CardHeader
                 title="Tài khoản & Email khôi phục"
@@ -608,7 +636,9 @@ export default function SettingsPage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line">
                         <Input
                           label={account.recoveryEmail ? 'Email khôi phục mới' : 'Thêm email khôi phục'}
+                          name="recovery-email-update"
                           type="email"
+                          autoComplete="off"
                           value={newRecoveryEmail}
                           onChange={(e) => setNewRecoveryEmail(e.target.value)}
                           placeholder="tenban@gmail.com"
@@ -616,7 +646,9 @@ export default function SettingsPage() {
                         />
                         <Input
                           label="Mật khẩu hiện tại (bắt buộc)"
+                          name="recovery-email-confirm-password"
                           type="password"
+                          autoComplete="new-password"
                           value={emailPassword}
                           onChange={(e) => setEmailPassword(e.target.value)}
                           placeholder="Nhập mật khẩu để xác nhận"
@@ -660,9 +692,15 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+          )}
 
           {/* 2. Gói & Hoá đơn thanh toán */}
-          <section id="settings-billing" className="scroll-mt-6">
+          {activeSection === 'billing' && (
+          <section
+            id="settings-billing"
+            role="tabpanel"
+            aria-labelledby="tab-billing"
+          >
             <Card>
               <CardHeader
                 title="Gói dịch vụ & Hoá đơn thanh toán"
@@ -770,9 +808,15 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+          )}
 
           {/* 3. Quy tắc đối chiếu */}
-          <section id="settings-reconcile" className="scroll-mt-6">
+          {activeSection === 'reconcile' && (
+          <section
+            id="settings-reconcile"
+            role="tabpanel"
+            aria-labelledby="tab-reconcile"
+          >
             <Card>
               <CardHeader
                 title="Quy tắc đối chiếu Excel mặc định"
@@ -888,9 +932,15 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+          )}
 
           {/* 4. Sao lưu dữ liệu máy chủ */}
-          <section id="settings-backup" className="scroll-mt-6">
+          {activeSection === 'backup' && (
+          <section
+            id="settings-backup"
+            role="tabpanel"
+            aria-labelledby="tab-backup"
+          >
             <Card>
               <CardHeader
                 title="Sao lưu dữ liệu (.xlsx)"
@@ -975,9 +1025,15 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+          )}
 
           {/* 5. Khôi phục từ Excel */}
-          <section id="settings-restore" className="scroll-mt-6">
+          {activeSection === 'restore' && (
+          <section
+            id="settings-restore"
+            role="tabpanel"
+            aria-labelledby="tab-restore"
+          >
             <Card>
               <CardHeader
                 title="Khôi phục từ file sao lưu Excel"
@@ -1094,9 +1150,15 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+          )}
 
           {/* 6. Xoá dữ liệu & Xoá tài khoản */}
-          <section id="settings-danger" className="scroll-mt-6">
+          {activeSection === 'danger' && (
+          <section
+            id="settings-danger"
+            role="tabpanel"
+            aria-labelledby="tab-danger"
+          >
             <Card className="border-stamp-border">
               <CardHeader
                 title="Xoá dữ liệu & Xoá tài khoản"
@@ -1132,8 +1194,8 @@ export default function SettingsPage() {
                     <div className="font-semibold text-stamp">Xoá tài khoản vĩnh viễn</div>
                     <p className="text-ink/85">
                       Xoá tài khoản và toàn bộ hoá đơn, kết quả đối chiếu, cài đặt và email khôi
-                      phục. Suất thiết bị và mã băm hoá đơn đã dùng được giữ lại để chống lách
-                      hạn mức miễn phí theo Chính sách dữ liệu.
+                      phục. Lượt dùng thử trên thiết bị và dấu nhận diện hoá đơn đã dùng vẫn được
+                      giữ lại để đảm bảo giới hạn miễn phí công bằng.
                     </p>
                   </div>
                   <Button
@@ -1152,6 +1214,7 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
           </section>
+          )}
         </div>
       </div>
 
