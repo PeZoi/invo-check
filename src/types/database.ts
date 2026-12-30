@@ -1081,6 +1081,18 @@ export type Database = {
         Args: { p_number: string; p_seller_tax_code: string; p_serial: string }
         Returns: string
       }
+      confirm_password_reset_by_username: {
+        Args: {
+          p_code: string
+          p_new_password: string
+          p_server_secret: string
+          p_username: string
+        }
+        Returns: {
+          attempts_left: number
+          status: string
+        }[]
+      }
       consume_rate_limit: {
         Args: { p_bucket: string; p_limit: number; p_window_seconds: number }
         Returns: {
@@ -1159,6 +1171,19 @@ export type Database = {
         Returns: {
           already_verified: boolean
           email: string
+          username: string
+        }[]
+      }
+      issue_password_reset_code_by_username: {
+        Args: {
+          p_code: string
+          p_expires_at: string
+          p_server_secret: string
+          p_username: string
+        }
+        Returns: {
+          email: string
+          user_id: string
           username: string
         }[]
       }
