@@ -14,6 +14,78 @@ export type Database = {
   }
   public: {
     Tables: {
+      admins: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      app_settings: {
+        Row: {
+          is_public: boolean
+          key: string
+          updated_at: string
+          value: Json
+        }
+        ComputedFields: never
+        Insert: {
+          is_public?: boolean
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          is_public?: boolean
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          action: string
+          admin_id: string
+          after: Json | null
+          before: Json | null
+          created_at: string
+          id: number
+          reason: string | null
+          target: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_id: string
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          id?: never
+          reason?: string | null
+          target?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          after?: Json | null
+          before?: Json | null
+          created_at?: string
+          id?: never
+          reason?: string | null
+          target?: string | null
+        }
+        Relationships: []
+      }
       auth_codes: {
         Row: {
           attempts: number
@@ -215,44 +287,176 @@ export type Database = {
       }
       payment_orders: {
         Row: {
+          admin_note: string | null
           amount: number
           checkout_url: string | null
           created_at: string
           cycle: string
+          discount_amount: number
           expires_at: string
+          list_amount: number | null
           order_code: number
           paid_at: string | null
           payment_link_id: string | null
+          promotion_id: string | null
+          promotion_reserved: boolean
           qr_code: string | null
+          refunded_amount: number
+          refunded_at: string | null
           status: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          admin_note?: string | null
           amount: number
           checkout_url?: string | null
           created_at?: string
           cycle: string
+          discount_amount?: number
           expires_at: string
+          list_amount?: number | null
           order_code?: never
           paid_at?: string | null
           payment_link_id?: string | null
+          promotion_id?: string | null
+          promotion_reserved?: boolean
           qr_code?: string | null
+          refunded_amount?: number
+          refunded_at?: string | null
           status?: string
           user_id?: string | null
         }
         Update: {
+          admin_note?: string | null
           amount?: number
           checkout_url?: string | null
           created_at?: string
           cycle?: string
+          discount_amount?: number
           expires_at?: string
+          list_amount?: number | null
           order_code?: never
           paid_at?: string | null
           payment_link_id?: string | null
+          promotion_id?: string | null
+          promotion_reserved?: boolean
           qr_code?: string | null
+          refunded_amount?: number
+          refunded_at?: string | null
           status?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      plans: {
+        Row: {
+          code: string
+          features: Json
+          history_months: number | null
+          invoice_limit: number | null
+          name: string
+          reconcile_limit: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          features?: Json
+          history_months?: number | null
+          invoice_limit?: number | null
+          name: string
+          reconcile_limit?: number | null
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          features?: Json
+          history_months?: number | null
+          invoice_limit?: number | null
+          name?: string
+          reconcile_limit?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      prices: {
+        Row: {
+          active_from: string
+          amount: number
+          created_at: string
+          cycle: string
+          id: string
+          plan_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_from?: string
+          amount: number
+          created_at?: string
+          cycle: string
+          id?: string
+          plan_code: string
+        }
+        Update: {
+          active_from?: string
+          amount?: number
+          created_at?: string
+          cycle?: string
+          id?: string
+          plan_code?: string
+        }
+        Relationships: []
+      }
+      promotions: {
+        Row: {
+          code: string | null
+          created_at: string
+          cycles: string[]
+          enabled: boolean
+          ends_at: string
+          id: string
+          kind: string
+          max_uses: number | null
+          name: string
+          per_user: number
+          starts_at: string
+          updated_at: string
+          used: number
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          code?: string | null
+          created_at?: string
+          cycles: string[]
+          enabled?: boolean
+          ends_at: string
+          id?: string
+          kind: string
+          max_uses?: number | null
+          name: string
+          per_user?: number
+          starts_at: string
+          updated_at?: string
+          used?: number
+          value: number
+        }
+        Update: {
+          code?: string | null
+          created_at?: string
+          cycles?: string[]
+          enabled?: boolean
+          ends_at?: string
+          id?: string
+          kind?: string
+          max_uses?: number | null
+          name?: string
+          per_user?: number
+          starts_at?: string
+          updated_at?: string
+          used?: number
+          value?: number
         }
         Relationships: []
       }
@@ -283,7 +487,10 @@ export type Database = {
           created_at: string
           id: string
           is_admin: boolean
+          last_active_at: string | null
           last_backup_at: string | null
+          lock_reason: string | null
+          locked_at: string | null
           owner_column: string
           owner_names: string[]
           recovery_hash: string
@@ -300,7 +507,10 @@ export type Database = {
           created_at?: string
           id: string
           is_admin?: boolean
+          last_active_at?: string | null
           last_backup_at?: string | null
+          lock_reason?: string | null
+          locked_at?: string | null
           owner_column?: string
           owner_names?: string[]
           recovery_hash?: string
@@ -316,7 +526,10 @@ export type Database = {
           created_at?: string
           id?: string
           is_admin?: boolean
+          last_active_at?: string | null
           last_backup_at?: string | null
+          lock_reason?: string | null
+          locked_at?: string | null
           owner_column?: string
           owner_names?: string[]
           recovery_hash?: string
@@ -488,6 +701,7 @@ export type Database = {
         Row: {
           created_at: string
           ends_at: string
+          features_snapshot: Json | null
           id: string
           order_code: number | null
           starts_at: string
@@ -497,6 +711,7 @@ export type Database = {
         Insert: {
           created_at?: string
           ends_at: string
+          features_snapshot?: Json | null
           id?: string
           order_code?: number | null
           starts_at: string
@@ -505,6 +720,7 @@ export type Database = {
         Update: {
           created_at?: string
           ends_at?: string
+          features_snapshot?: Json | null
           id?: string
           order_code?: number | null
           starts_at?: string
@@ -601,6 +817,8 @@ export type Database = {
       }
       usage_counters: {
         Row: {
+          bonus_invoices: number
+          bonus_reconciliations: number
           free_granted: boolean
           invoices_used: number
           reconciliations_used: number
@@ -608,12 +826,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bonus_invoices?: number
+          bonus_reconciliations?: number
           free_granted?: boolean
           invoices_used?: number
           reconciliations_used?: number
           user_id: string
         }
         Update: {
+          bonus_invoices?: number
+          bonus_reconciliations?: number
           free_granted?: boolean
           invoices_used?: number
           reconciliations_used?: number
@@ -627,8 +849,130 @@ export type Database = {
     }
     Functions: {
       activate_order: { Args: { p_order_code: number }; Returns: string }
+      admin_add_admin: {
+        Args: { p_reason: string; p_username: string }
+        Returns: Json
+      }
+      admin_cancel_scheduled_price: {
+        Args: { p_price_id: string; p_reason: string }
+        Returns: boolean
+      }
+      admin_get_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_get_plans_and_prices: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_get_security_overview: {
+        Args: {
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_tab?: string
+        }
+        Returns: Json
+      }
+      admin_get_settings_and_admins: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_grant_bonus: {
+        Args: {
+          p_add_invoices: number
+          p_add_reconciliations: number
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       admin_grant_free_slot: { Args: { p_username: string }; Returns: string }
+      admin_grant_pro: {
+        Args: { p_days: number; p_reason: string; p_user_id: string }
+        Returns: string
+      }
+      admin_list_audit_logs: {
+        Args: {
+          p_action?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      admin_list_audit_logs_v2: {
+        Args: {
+          p_action?: string
+          p_admin_username?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      admin_list_cms_documents: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_orders: {
+        Args: {
+          p_cycle?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      admin_list_promotions: {
+        Args: {
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_state?: string
+        }
+        Returns: Json
+      }
+      admin_list_promotion_usages: {
+        Args: {
+          p_page?: number
+          p_page_size?: number
+          p_promotion_id: string
+          p_status?: string
+        }
+        Returns: Json
+      }
       admin_list_tickets: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_list_tickets_paginated: {
+        Args: {
+          p_category?: string
+          p_page?: number
+          p_page_size?: number
+          p_search?: string
+          p_sla?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      admin_list_users: {
+        Args: {
+          p_filter?: string
+          p_page?: number
+          p_page_size?: number
+          p_plan?: string
+          p_search?: string
+        }
+        Returns: Json
+      }
+      admin_preview_limit_impact: {
+        Args: {
+          p_invoice_limit: number | null
+          p_plan_code: string
+          p_reconcile_limit: number | null
+        }
+        Returns: Json
+      }
+      admin_publish_cms_document: {
+        Args: { p_doc_id: string; p_reason: string }
+        Returns: Json
+      }
+      admin_remove_admin: {
+        Args: { p_reason: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_remove_invoice_claim: {
+        Args: { p_claim_hash: string; p_reason: string }
+        Returns: boolean
+      }
       admin_reply_ticket: {
         Args: {
           p_body: string
@@ -638,9 +982,83 @@ export type Database = {
         }
         Returns: boolean
       }
+      admin_resolve_order: {
+        Args: {
+          p_action: string
+          p_order_code: number
+          p_reason: string
+          p_refund_amount?: number | null
+        }
+        Returns: Json
+      }
+      admin_save_cms_draft: {
+        Args: {
+          p_content: Json
+          p_reason: string
+          p_slug: string
+          p_title: string
+          p_version: string
+        }
+        Returns: Json
+      }
+      admin_schedule_price: {
+        Args: {
+          p_active_from: string
+          p_amount: number
+          p_cycle: string
+          p_plan_code: string
+          p_reason: string
+        }
+        Returns: Json
+      }
+      admin_set_free_slot: {
+        Args: { p_granted: boolean; p_reason: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_toggle_promotion: {
+        Args: { p_enabled: boolean; p_id: string; p_reason: string }
+        Returns: boolean
+      }
+      admin_toggle_user_lock: {
+        Args: { p_locked: boolean; p_reason: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_update_plan: {
+        Args: {
+          p_code: string
+          p_features: Json
+          p_history_months: number | null
+          p_invoice_limit: number | null
+          p_name: string
+          p_reason: string
+          p_reconcile_limit: number | null
+        }
+        Returns: Json
+      }
+      admin_update_settings: {
+        Args: { p_entries: Json; p_reason: string }
+        Returns: Json
+      }
       admin_update_ticket_status: {
         Args: { p_status: string; p_ticket_id: string }
         Returns: boolean
+      }
+      admin_upsert_promotion: {
+        Args: {
+          p_code: string | null
+          p_cycles: string[]
+          p_enabled: boolean
+          p_ends_at: string
+          p_id: string | null
+          p_kind: string
+          p_max_uses: number | null
+          p_name: string
+          p_per_user: number
+          p_reason: string
+          p_starts_at: string
+          p_value: number
+        }
+        Returns: Json
       }
       attach_my_payment_order_link: {
         Args: {
@@ -683,11 +1101,16 @@ export type Database = {
         Returns: string
       }
       create_or_reuse_my_payment_order: {
-        Args: { p_cycle: string; p_expires_at: string }
+        Args: { p_cycle: string; p_promo_code?: string | null }
         Returns: {
           amount: number
+          discount_amount: number
+          expires_at: string
+          list_amount: number
           order_code: number
+          promotion_id: string | null
           reused: boolean
+          status: string
         }[]
       }
       create_public_ticket: {
@@ -709,6 +1132,7 @@ export type Database = {
         Args: { p_order_code: number }
         Returns: undefined
       }
+      get_my_effective_features: { Args: Record<PropertyKey, never>; Returns: Json }
       get_my_recovery_email: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -716,7 +1140,20 @@ export type Database = {
           verified_at: string
         }[]
       }
+      get_public_runtime_config: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_published_cms_document: { Args: { p_slug: string }; Returns: Json }
+      get_runtime_rate_config: { Args: Record<PropertyKey, never>; Returns: Json }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_my_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_pro: { Args: Record<PropertyKey, never>; Returns: boolean }
+      quote_pro_price: {
+        Args: { p_cycle: string; p_promo_code?: string | null }
+        Returns: Json
+      }
+      record_security_event: {
+        Args: { p_actor_ref?: string; p_event_type: string; p_meta?: Json }
+        Returns: undefined
+      }
       issue_my_verify_email_code: {
         Args: { p_code_sha256: string; p_expires_at: string }
         Returns: {

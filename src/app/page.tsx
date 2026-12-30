@@ -14,38 +14,48 @@ import { FaqSection } from '@/components/landing/FaqSection';
 import { FinalCtaSection } from '@/components/landing/FinalCtaSection';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { getServerAuthClaims } from '@/lib/supabase/server';
+import {
+  getPublicRuntimeConfig,
+  getPublishedCmsDocument,
+} from '@/lib/config/public-config';
+import { formatLimitLabel } from '@/lib/config/types';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: LANDING_META.title,
-  description: LANDING_META.description,
-  alternates: {
-    canonical: '/',
-  },
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getPublicRuntimeConfig();
+  const invText = formatLimitLabel(config.plans.free.invoiceLimit, 'hoá đơn');
+  const recText = formatLimitLabel(config.plans.free.reconcileLimit, 'lượt đối chiếu');
+  const description = `Tải hoá đơn PDF và file Excel của kế toán. InvoCheck chỉ ra hoá đơn nào thiếu, nhầm người hay lệch tiền. Gói Free: ${invText} và ${recText}.`;
+
+  return {
     title: LANDING_META.title,
-    description: LANDING_META.description,
-    url: '/',
-    siteName: LANDING_META.siteName,
-    locale: 'vi_VN',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: LANDING_META.title,
-    description: LANDING_META.description,
-  },
-};
+    description,
+    alternates: { canonical: '/' },
+    openGraph: {
+      title: LANDING_META.title,
+      description,
+      url: '/',
+      siteName: LANDING_META.siteName,
+      locale: 'vi_VN',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: LANDING_META.title,
+      description,
+    },
+  };
+}
 
 export default async function HomeLandingPage() {
-  let isAuthenticated = false;
-  try {
-    const claims = await getServerAuthClaims();
-    isAuthenticated = Boolean(claims?.userId);
-  } catch {
-    isAuthenticated = false;
-  }
+  const [config, publishedFaq, isAuthenticated] = await Promise.all([
+    getPublicRuntimeConfig(),
+    getPublishedCmsDocument('faq'),
+    getServerAuthClaims()
+      .then((c) => Boolean(c?.userId))
+      .catch(() => false),
+  ]);
 
   return (
     <LandingMotionProvider>
@@ -62,17 +72,23 @@ export default async function HomeLandingPage() {
           className="pointer-events-none fixed inset-y-0 left-8 z-10 hidden w-px bg-stamp/18 xl:left-12 lg:block"
         />
 
-        <Navbar isAuthenticated={isAuthenticated} />
+        <Navbar
+          isAuthenticated={isAuthenticated}
+          announcement={config.settings.topAnnouncement}
+        />
         <main id="noi-dung-chinh">
-          <HeroSection />
+          <HeroSection runtimeConfig={config} />
           <PainPointsMarquee />
           <ProductVideoSection />
           <HowItWorksSection />
           <FeaturesBentoSection />
           <InteractiveDemoSection />
           <SecuritySection />
-          <PricingPreviewSection />
-          <FaqSection />
+          <PricingPreviewSection runtimeConfig={config} />
+          <FaqSection
+            runtimeConfig={config}
+            publishedItems={publishedFaq?.content?.items}
+          />
           <FinalCtaSection />
         </main>
         <LandingFooter />

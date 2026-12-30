@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Lock, LogIn, X } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
+import { formatLimitLabel } from '@/lib/config/types';
 import { Button } from '@/components/ui/Button';
 
 const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -17,7 +18,8 @@ const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 export function GuestActionSheet() {
   const pathname = usePathname();
   const prefersReduced = useReducedMotion();
-  const { guestPrompt, closeGuestPrompt } = useAppData();
+  const { guestPrompt, closeGuestPrompt, runtimeConfig } = useAppData();
+  const freeSummary = `${formatLimitLabel(runtimeConfig.plans.free.invoiceLimit, 'hoá đơn')} và ${formatLimitLabel(runtimeConfig.plans.free.reconcileLimit, 'lượt đối chiếu')}`;
 
   useEffect(() => {
     if (!guestPrompt.open) return;
@@ -80,8 +82,8 @@ export function GuestActionSheet() {
             </div>
 
             <div className="rounded-[10px] border border-line bg-paper p-3.5 text-[13px] text-muted">
-              <strong className="text-ink">Gói Free miễn phí:</strong> 30 hoá đơn và 2 lượt
-              đối chiếu trọn đời. Chỉ cần username &amp; mật khẩu, email không bắt buộc.
+              <strong className="text-ink">Gói Free miễn phí:</strong> {freeSummary} trọn đời.
+              Chỉ cần username &amp; mật khẩu, email không bắt buộc.
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5 pt-1">

@@ -1,14 +1,22 @@
 import Link from 'next/link';
 import { ArrowRight, Eye, PlayCircle, Sparkles } from 'lucide-react';
 import { HERO_CONTENT } from '@/lib/landing-content';
+import { formatLimitLabel, type PublicRuntimeConfig } from '@/lib/config/types';
 import { HeroHeadline } from '@/components/landing/HeroHeadline';
 import { HeroReconciliationStage } from '@/components/landing/HeroReconciliationStage';
 
-export function HeroSection() {
+export function HeroSection({
+  runtimeConfig,
+}: {
+  runtimeConfig?: PublicRuntimeConfig;
+}) {
+  const storageNote = runtimeConfig
+    ? `${formatLimitLabel(runtimeConfig.plans.free.invoiceLimit, 'hoá đơn')} và ${formatLimitLabel(runtimeConfig.plans.free.reconcileLimit, 'lượt đối chiếu')} miễn phí. Không cần thẻ, email không bắt buộc.`
+    : HERO_CONTENT.storageNote;
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative overflow-hidden border-b border-line pb-16 pt-28 sm:pb-20 sm:pt-32 lg:pb-24 lg:pt-36"
+      className="relative overflow-hidden border-b border-line pb-16 pt-12 sm:pb-20 sm:pt-16 lg:pb-24 lg:pt-20"
     >
       {/* Nền kẻ ngang sổ kế toán mỗi 32px, opacity 0.35, mờ dần bằng mask */}
       <div
@@ -61,7 +69,7 @@ export function HeroSection() {
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
               <p className="landing-small inline-flex items-center gap-2 text-muted">
                 <Sparkles className="h-4 w-4 shrink-0 text-ledger" strokeWidth={1.85} aria-hidden="true" />
-                <span>{HERO_CONTENT.storageNote}</span>
+                <span>{storageNote}</span>
               </p>
               <a
                 href="#video-gioi-thieu"

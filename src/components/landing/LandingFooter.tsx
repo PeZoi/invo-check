@@ -56,8 +56,8 @@ export function LandingFooter() {
               {FOOTER_CONTENT.tagline}
             </p>
             <p className="mt-3 text-[12px] leading-relaxed text-muted/85">
-              Đơn vị vận hành: [TODO — Tên đơn vị / hộ kinh doanh] · Địa chỉ: [TODO] ·
-              MST / Giấy ĐK: [TODO]. Thanh toán trực tuyến qua payOS (không tự gia hạn).
+              Đơn vị vận hành: Đang cập nhật · Địa chỉ: Đang cập nhật · MST / Giấy ĐK: Đang cập
+              nhật. Thanh toán trực tuyến qua payOS (không tự gia hạn).
             </p>
           </div>
 

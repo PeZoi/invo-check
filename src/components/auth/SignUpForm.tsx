@@ -28,6 +28,8 @@ const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 interface SignUpFormProps {
   nextPath: string;
+  freeSummary?: string;
+  allowSignups?: boolean;
 }
 
 interface CompletedSignUpState {
@@ -38,7 +40,11 @@ interface CompletedSignUpState {
   emailDeliveryNote: string | null;
 }
 
-export function SignUpForm({ nextPath }: SignUpFormProps) {
+export function SignUpForm({
+  nextPath,
+  freeSummary = 'Gói Free dùng thử miễn phí',
+  allowSignups = true,
+}: SignUpFormProps) {
   const router = useRouter();
   const prefersReduced = useReducedMotion();
   const [isPending, startTransition] = useTransition();
@@ -349,10 +355,19 @@ export function SignUpForm({ nextPath }: SignUpFormProps) {
           Tạo tài khoản InvoCheck
         </h2>
         <p className="text-[13px] text-muted mt-1">
-          30 hoá đơn và 2 lượt đối chiếu miễn phí. Không cần thẻ, không hỏi số điện thoại
-          hay họ tên.
+          {freeSummary}. Không cần thẻ, không hỏi số điện thoại hay họ tên.
         </p>
       </div>
+
+      {!allowSignups && (
+        <div
+          role="alert"
+          className="rounded-[10px] border border-amber-border bg-amber-soft px-3.5 py-3 flex items-start gap-2.5 text-[13px] text-amber"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
+          <span>Hệ thống hiện tạm ngừng nhận đăng ký tài khoản mới. Vui lòng quay lại sau.</span>
+        </div>
+      )}
 
       {error && (
         <motion.div

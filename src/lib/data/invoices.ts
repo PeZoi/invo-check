@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Invoice } from '@/types/invoice';
 import type { Database } from '@/types/database';
 import { createSupabaseServerClient, getServerAuthClaims } from '@/lib/supabase/server';
+import { recordSecurityEventSafe } from '@/lib/config/security-log';
 import { fetchLatestPlanSnapshot } from './bootstrap';
 import {
   accountingMonthToPeriodDate,
@@ -127,6 +128,11 @@ export async function createInvoicesAction(
 
   if (error) {
     const mapped = mapDatabaseError(error);
+    if (mapped.code === 'INVOICE_CLAIMED') {
+      void recordSecurityEventSafe('invoice_claim_rejected', claims.userId, {
+        batch_size: rowsPayload.length,
+      });
+    }
     return { ok: false, code: mapped.code, error: mapped.error };
   }
 

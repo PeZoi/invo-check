@@ -1,8 +1,32 @@
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { RevealOnScroll } from '@/components/landing/RevealOnScroll';
+import {
+  computeYearlySavings,
+  formatHistoryLabel,
+  formatLimitLabel,
+  type PublicRuntimeConfig,
+} from '@/lib/config/types';
+import { formatDateDisplay, formatNumber } from '@/lib/utils/format';
 
-export function PricingPreviewSection() {
+export function PricingPreviewSection({
+  runtimeConfig,
+}: {
+  runtimeConfig: PublicRuntimeConfig;
+}) {
+  const free = runtimeConfig.plans.free;
+  const monthList = runtimeConfig.prices.month;
+  const yearList = runtimeConfig.prices.year;
+  const monthPromo = runtimeConfig.autoPromotions.month;
+  const yearPromo = runtimeConfig.autoPromotions.year;
+  const monthFinal = monthPromo ? monthPromo.finalAmount : monthList;
+  const yearFinal = yearPromo ? yearPromo.finalAmount : yearList;
+  const yearlySavings = computeYearlySavings(monthList, yearFinal);
+
+  const freeInvoiceText = formatLimitLabel(free.invoiceLimit, 'hoá đơn');
+  const freeReconcileText = formatLimitLabel(free.reconcileLimit, 'lượt đối chiếu');
+  const freeHistoryText = formatHistoryLabel(free.historyMonths).toLowerCase();
+
   return (
     <section
       id="bang-gia"
@@ -20,7 +44,7 @@ export function PricingPreviewSection() {
               Trả tiền khi bạn thấy nó đáng.
             </h2>
             <p className="landing-body mt-3 text-muted">
-              Dùng thử miễn phí 30 hoá đơn và 2 lượt đối chiếu. Chỉ nâng cấp Pro khi công
+              Dùng thử miễn phí {freeInvoiceText} và {freeReconcileText}. Chỉ nâng cấp Pro khi công
               việc chốt sổ hàng tháng của bạn thực sự cần.
             </p>
           </div>
@@ -38,7 +62,7 @@ export function PricingPreviewSection() {
           <RevealOnScroll className="flex flex-col justify-between rounded-[14px] border border-line bg-surface p-7 shadow-[0_1px_2px_rgb(20_33_28/0.05)]">
             <div className="space-y-4">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="landing-h3 text-ink">Gói Free</h3>
+                <h3 className="landing-h3 text-ink">{free.name}</h3>
                 <span className="font-landing-mono text-[28px] font-semibold text-ink tabular-nums">
                   0đ
                 </span>
@@ -49,11 +73,13 @@ export function PricingPreviewSection() {
               <ul className="space-y-2.5 pt-2 text-[14px] text-ink">
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-ledger shrink-0" strokeWidth={2.2} />
-                  <span>30 hoá đơn &amp; 2 lượt đối chiếu (trọn đời)</span>
+                  <span>
+                    {freeInvoiceText} &amp; {freeReconcileText} (trọn đời)
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-ledger shrink-0" strokeWidth={2.2} />
-                  <span>Xem đủ mọi lỗi trên Dải đối chiếu, lịch sử 2 tháng</span>
+                  <span>Xem đủ mọi lỗi trên Dải đối chiếu, lịch sử {freeHistoryText}</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-ledger shrink-0" strokeWidth={2.2} />
@@ -80,27 +106,45 @@ export function PricingPreviewSection() {
             <div className="space-y-4">
               <div className="flex items-baseline justify-between gap-3">
                 <div>
-                  <h3 className="landing-h3 text-[#FFFDF8]">Gói Pro</h3>
-                  <span className="font-landing-mono text-[11px] uppercase tracking-[0.1em] text-lime">
-                    Tiết kiệm 158.000đ khi chọn gói năm
-                  </span>
+                  <h3 className="landing-h3 text-[#FFFDF8]">{runtimeConfig.plans.pro.name}</h3>
+                  {yearlySavings > 0 && (
+                    <span className="font-landing-mono text-[11px] uppercase tracking-[0.1em] text-lime">
+                      Tiết kiệm {formatNumber(yearlySavings)}đ khi chọn gói năm
+                    </span>
+                  )}
                 </div>
                 <div className="text-right">
+                  {monthPromo && monthFinal < monthList && (
+                    <span className="block font-landing-mono text-[13px] text-paper/55 line-through tabular-nums">
+                      {formatNumber(monthList)}đ
+                    </span>
+                  )}
                   <span className="font-landing-mono text-[28px] font-semibold text-[#FFFDF8] tabular-nums">
-                    79.000đ
+                    {formatNumber(monthFinal)}đ
                   </span>
                   <span className="block font-landing-mono text-[11px] text-paper/70">
-                    /tháng · 790.000đ/năm
+                    /tháng · {formatNumber(yearFinal)}đ/năm
                   </span>
                 </div>
               </div>
+              {monthPromo && (
+                <p className="text-[12px] text-lime/90 font-mono">
+                  Ưu đãi “{monthPromo.name}” đến {formatDateDisplay(monthPromo.endsAt.slice(0, 10))}
+                  {monthPromo.remainingUses !== null
+                    ? ` · còn ${monthPromo.remainingUses} lượt`
+                    : ''}
+                </p>
+              )}
               <p className="landing-small text-paper/80">
                 Dành cho nhân viên kinh doanh và kế toán chốt sổ hàng tháng — không tự gia hạn.
               </p>
               <ul className="space-y-2.5 pt-2 text-[14px] text-[#FFFDF8]">
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-lime shrink-0" strokeWidth={2.3} />
-                  <span>Không giới hạn hoá đơn &amp; lượt đối chiếu</span>
+                  <span>
+                    {formatLimitLabel(runtimeConfig.plans.pro.invoiceLimit, 'hoá đơn')} &amp;{' '}
+                    {formatLimitLabel(runtimeConfig.plans.pro.reconcileLimit, 'lượt đối chiếu')}
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-4 w-4 text-lime shrink-0" strokeWidth={2.3} />

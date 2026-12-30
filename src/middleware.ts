@@ -15,9 +15,7 @@ function isStrictAuthPath(pathname: string): boolean {
     pathname === '/app/checkout' ||
     pathname.startsWith('/app/checkout/') ||
     pathname === '/app/support' ||
-    pathname.startsWith('/app/support/') ||
-    pathname === '/admin' ||
-    pathname.startsWith('/admin/')
+    pathname.startsWith('/app/support/')
   );
 }
 

@@ -83,6 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     authenticated,
     account,
     plan,
+    runtimeConfig,
     invoices,
     selectedMonth,
     triggerServerBackupDownload,
@@ -147,16 +148,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       : invoices.filter((inv) => inv.accountingMonth === selectedMonth).length;
 
   // Thanh hạn mức Free: đầy dần 500ms; còn <= 20% đổi màu amber (mục 9)
-  const invoicePercent = Math.min(
-    100,
-    Math.round((plan.invoicesUsed / Math.max(1, plan.invoicesLimit)) * 100)
-  );
-  const invoiceLow = !plan.isPro && invoicePercent >= 80;
-  const reconcilePercent = Math.min(
-    100,
-    Math.round((plan.reconciliationsUsed / Math.max(1, plan.reconciliationsLimit)) * 100)
-  );
-  const reconcileLow = !plan.isPro && plan.reconciliationsUsed >= plan.reconciliationsLimit;
+  const invoicePercent =
+    plan.invoicesLimit === null
+      ? 0
+      : Math.min(100, Math.round((plan.invoicesUsed / Math.max(1, plan.invoicesLimit)) * 100));
+  const invoiceLow = !plan.isPro && plan.invoicesLimit !== null && invoicePercent >= 80;
+  const reconcilePercent =
+    plan.reconciliationsLimit === null
+      ? 0
+      : Math.min(
+          100,
+          Math.round((plan.reconciliationsUsed / Math.max(1, plan.reconciliationsLimit)) * 100)
+        );
+  const reconcileLow =
+    !plan.isPro &&
+    plan.reconciliationsLimit !== null &&
+    plan.reconciliationsUsed >= plan.reconciliationsLimit;
+
+  const freeInvLabel =
+    runtimeConfig.plans.free.invoiceLimit === null
+      ? 'không giới hạn HĐ'
+      : `${runtimeConfig.plans.free.invoiceLimit} HĐ`;
+  const freeRecLabel =
+    runtimeConfig.plans.free.reconcileLimit === null
+      ? 'không giới hạn đối chiếu'
+      : `${runtimeConfig.plans.free.reconcileLimit} lượt đối chiếu`;
 
   const proEndDateText = plan.proEndsAt
     ? formatDateDisplay(plan.proEndsAt.slice(0, 10))
@@ -310,7 +326,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   title={
                     plan.isPro
                       ? `Gói Pro${proEndDateText ? ` · Hạn ${proEndDateText}` : ''}`
-                      : `Gói Free (${plan.invoicesUsed}/${plan.invoicesLimit} HĐ · ${plan.reconciliationsUsed}/${plan.reconciliationsLimit} đối chiếu)`
+                      : `Gói Free (${plan.invoicesUsed}/${plan.invoicesLimit ?? '∞'} HĐ · ${plan.reconciliationsUsed}/${plan.reconciliationsLimit ?? '∞'} đối chiếu)`
                   }
                   className={cn(
                     'w-10 h-10 rounded-[8px] flex items-center justify-center transition-colors',
@@ -433,7 +449,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 invoiceLow ? 'text-[#EBB84D]' : 'text-sidebar-fg/90'
                               )}
                             >
-                              {plan.invoicesUsed}/{plan.invoicesLimit}
+                              {plan.invoicesUsed}/{plan.invoicesLimit ?? '∞'}
                             </span>
                           </div>
                           <div className="h-1 w-full rounded-full bg-white/12 overflow-hidden">
@@ -460,7 +476,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 reconcileLow ? 'text-[#EBB84D]' : 'text-sidebar-fg/90'
                               )}
                             >
-                              {plan.reconciliationsUsed}/{plan.reconciliationsLimit}
+                              {plan.reconciliationsUsed}/{plan.reconciliationsLimit ?? '∞'}
                             </span>
                           </div>
                           <div className="h-1 w-full rounded-full bg-white/12 overflow-hidden">
@@ -486,7 +502,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       Bản xem trước
                     </div>
                     <p className="text-[11px] text-sidebar-fg/65 mt-0.5 leading-snug">
-                      Đăng nhập để lưu 30 HĐ &amp; 2 lượt đối chiếu miễn phí.
+                      Đăng nhập để lưu {freeInvLabel} &amp; {freeRecLabel} miễn phí.
                     </p>
                   </div>
                 )}
@@ -516,9 +532,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                   {authenticated && account?.isAdmin && (
                     <Link
-                      href="/admin/tickets"
-                      title="Quản trị Ticket"
-                      aria-label="Quản trị Ticket"
+                      href="/admin"
+                      title="Khu vực Quản trị (/admin)"
+                      aria-label="Khu vực Quản trị"
                       className="w-8 h-8 rounded-[7px] border border-lime/25 bg-lime/10 hover:bg-lime/20 text-lime inline-flex items-center justify-center transition-colors shrink-0"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.9} />

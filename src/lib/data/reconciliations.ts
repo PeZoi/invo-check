@@ -346,7 +346,7 @@ export async function runServerReconciliationAction(
 
 /**
  * Xem lại một bản đối chiếu đã lưu từ lịch sử (miễn phí, không trừ lượt).
- * RLS tự động áp giới hạn 2 tháng gần nhất cho tài khoản Free.
+ * RLS tự động áp giới hạn lịch sử (plans.history_months) cho tài khoản Free.
  */
 export async function loadSavedReconciliationAction(
   reconciliationId: string
@@ -390,7 +390,7 @@ export async function loadSavedReconciliationAction(
     return {
       ok: false,
       code: 'UNKNOWN',
-      error: 'Không tìm thấy bản đối chiếu hoặc bản ghi nằm ngoài giới hạn 2 tháng của gói Free.',
+      error: 'Không tìm thấy bản đối chiếu hoặc bản ghi nằm ngoài giới hạn lịch sử của gói hiện tại.',
     };
   }
 

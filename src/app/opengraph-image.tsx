@@ -47,7 +47,7 @@ async function loadGoogleFontTtf(
 
 const OG_TEXT_SAMPLES = {
   display: 'InvoCheck Cuối tháng, khớp từng đồng.',
-  sans: 'Tải hoá đơn PDF và file Excel của kế toán. Phát hiện hoá đơn thiếu, nhầm người hay lệch tiền. 30 hoá đơn và 2 lượt đối chiếu miễn phí.',
+  sans: 'Tải hoá đơn PDF và file Excel của kế toán. Phát hiện hoá đơn thiếu, nhầm người hay lệch tiền. Dùng thử gói Free miễn phí.',
   mono: 'SỔ HOÁ ĐƠN & ĐỐI CHIẾU BẢNG ĐỐI CHIẾU THÁNG SỐ LIỆU MINH HOẠ HD-001 (An) HD-002 (Bình) HD-003 (Lan) HD-004 (Hà) 12.500.000đ 8.200.000đ 5.400.000đ 3.750.000đ Khớp Lệch 180.000đ LỆCH 180.000đ Nhầm người Thiếu Tổng Chênh 3.930.000đ invo-check.vercel.app',
 };
 

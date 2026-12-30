@@ -1,11 +1,14 @@
 import type { AppSettings, Invoice } from '@/types/invoice';
 import type { ReconciliationSummarySnapshot } from '@/types/reconciliation';
-
-export const FREE_INVOICE_LIMIT = 30;
-export const FREE_RECONCILIATION_LIMIT = 2;
+import {
+  DEFAULT_FREE_FEATURES,
+  type PlanFeatures,
+  type PublicRuntimeConfig,
+} from '@/lib/config/types';
 
 export type DataErrorCode =
   | 'UNAUTHENTICATED'
+  | 'ACCOUNT_LOCKED'
   | 'QUOTA_INVOICES'
   | 'QUOTA_RECONCILIATIONS'
   | 'QUOTA_DEVICE'
@@ -23,9 +26,13 @@ export interface PlanSnapshot {
   isPro: boolean;
   proEndsAt: string | null;
   invoicesUsed: number;
-  invoicesLimit: number;
+  invoicesLimit: number | null;
+  bonusInvoices: number;
   reconciliationsUsed: number;
-  reconciliationsLimit: number;
+  reconciliationsLimit: number | null;
+  bonusReconciliations: number;
+  historyMonths: number | null;
+  features: PlanFeatures;
   freeGranted: boolean;
 }
 
@@ -33,6 +40,8 @@ export interface AccountSnapshot {
   userId: string;
   username: string;
   isAdmin: boolean;
+  lockedAt: string | null;
+  lockReason: string | null;
   lastBackupAt: string | null;
   termsVersion: string | null;
   consentedAt: string | null;
@@ -46,6 +55,8 @@ export interface AccountSnapshot {
 export interface PaymentOrderSummary {
   orderCode: number;
   cycle: 'month' | 'year';
+  listAmount: number;
+  discountAmount: number;
   amount: number;
   status: 'pending' | 'paid' | 'cancelled' | 'expired' | 'review';
   createdAt: string;
@@ -57,18 +68,39 @@ export interface AppBootstrapData {
   authenticated: boolean;
   account: AccountSnapshot | null;
   plan: PlanSnapshot;
+  runtimeConfig: PublicRuntimeConfig;
   invoices: Invoice[];
   settings: AppSettings;
   reconciliationHistory: ReconciliationSummarySnapshot[];
   paymentOrders: PaymentOrderSummary[];
 }
 
+export function buildGuestPlanSnapshot(config: PublicRuntimeConfig): PlanSnapshot {
+  return {
+    isPro: false,
+    proEndsAt: null,
+    invoicesUsed: 0,
+    invoicesLimit: config.plans.free.invoiceLimit,
+    bonusInvoices: 0,
+    reconciliationsUsed: 0,
+    reconciliationsLimit: config.plans.free.reconcileLimit,
+    bonusReconciliations: 0,
+    historyMonths: config.plans.free.historyMonths,
+    features: { ...config.plans.free.features },
+    freeGranted: true,
+  };
+}
+
 export const EMPTY_PLAN_SNAPSHOT: PlanSnapshot = {
   isPro: false,
   proEndsAt: null,
   invoicesUsed: 0,
-  invoicesLimit: FREE_INVOICE_LIMIT,
+  invoicesLimit: null,
+  bonusInvoices: 0,
   reconciliationsUsed: 0,
-  reconciliationsLimit: FREE_RECONCILIATION_LIMIT,
+  reconciliationsLimit: null,
+  bonusReconciliations: 0,
+  historyMonths: null,
+  features: { ...DEFAULT_FREE_FEATURES },
   freeGranted: true,
 };

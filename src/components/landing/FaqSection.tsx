@@ -4,13 +4,41 @@ import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { FAQ_CONTENT, LEDGER_EASE } from '@/lib/landing-content';
+import { formatLimitLabel, type PublicRuntimeConfig } from '@/lib/config/types';
 import { RevealOnScroll } from '@/components/landing/RevealOnScroll';
 import { useSafeReducedMotion } from '@/components/landing/useSafeReducedMotion';
 import { cn } from '@/lib/utils/cn';
 
-export function FaqSection() {
-  const [openId, setOpenId] = useState<string | null>(FAQ_CONTENT.items[0].id);
+export function FaqSection({
+  runtimeConfig,
+  publishedItems,
+}: {
+  runtimeConfig?: PublicRuntimeConfig;
+  publishedItems?: Array<{ question: string; answer: string }>;
+}) {
+  const baseItems =
+    publishedItems && publishedItems.length > 0
+      ? publishedItems.map((it, i) => ({
+          id: `cms-faq-${i}`,
+          question: it.question,
+          answer: it.answer,
+        }))
+      : FAQ_CONTENT.items;
+
+  const [openId, setOpenId] = useState<string | null>(baseItems[0]?.id ?? null);
   const shouldReduceMotion = useSafeReducedMotion();
+
+  const items = baseItems.map((item) => {
+    if (item.id === 'free-limits' && runtimeConfig) {
+      const invText = formatLimitLabel(runtimeConfig.plans.free.invoiceLimit, 'hoá đơn');
+      const recText = formatLimitLabel(runtimeConfig.plans.free.reconcileLimit, 'lượt đối chiếu');
+      return {
+        ...item,
+        question: `Gói Free giới hạn ${invText} và ${recText} được tính ra sao?`,
+      };
+    }
+    return item;
+  });
 
   const handleToggle = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -40,7 +68,7 @@ export function FaqSection() {
           {/* Cột phải Accordion (mở 1 mục mỗi lần, icon + xoay 45°) */}
           <div className="lg:col-span-7">
             <div className="divide-y divide-line border-y border-line">
-              {FAQ_CONTENT.items.map((item, idx) => {
+              {items.map((item, idx) => {
                 const isOpen = openId === item.id;
                 const triggerId = `faq-trigger-${item.id}`;
                 const panelId = `faq-panel-${item.id}`;

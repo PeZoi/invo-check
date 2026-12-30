@@ -1,4 +1,6 @@
 import nodemailer from 'nodemailer';
+import { getRuntimeRateConfig } from '@/lib/config/public-config';
+import { recordSecurityEventSafe } from '@/lib/config/security-log';
 import { consumeRateLimit } from './rate-limit';
 
 export interface SendAuthCodeEmailParams {
@@ -16,7 +18,7 @@ export interface SendMailResult {
 
 function getGmailTransporter() {
   const user = process.env.GMAIL_SMTP_USER?.trim();
-  const pass = process.env.GMAIL_SMTP_APP_PASSWORD?.trim();
+  const pass = process.env.GMAIL_SMTP_APP_PASSWORD?.replace(/\s+/g, '');
   if (!user || !pass) return null;
 
   return {
@@ -42,9 +44,15 @@ export async function sendAuthCodeEmail(
     return { sent: false, reason: 'smtp_unconfigured' };
   }
 
+  const rateConfig = await getRuntimeRateConfig();
+  const hourBucket = new Date().toISOString().slice(0, 13);
   const dayKey = new Date().toISOString().slice(0, 10);
   const [userQuota, globalQuota] = await Promise.all([
-    consumeRateLimit(`mail:user:${params.userId}:${dayKey}`, 5, 86400),
+    consumeRateLimit(
+      `mail:user:${params.userId}:${hourBucket}`,
+      rateConfig.maxAuthEmailsPerHour,
+      3600
+    ),
     consumeRateLimit(`mail:global:${dayKey}`, 450, 86400),
   ]);
 
@@ -92,8 +100,17 @@ export async function sendAuthCodeEmail(
       text,
       html,
     });
+    void recordSecurityEventSafe('email_sent', params.username, {
+      purpose: params.purpose,
+      sent: true,
+    });
     return { sent: true };
   } catch {
+    void recordSecurityEventSafe('email_sent', params.username, {
+      purpose: params.purpose,
+      sent: false,
+      reason: 'smtp_error',
+    });
     return { sent: false, reason: 'smtp_error' };
   }
 }

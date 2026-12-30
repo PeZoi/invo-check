@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CURRENT_TERMS_VERSION } from '@/lib/auth/constants';
+import {
+  getPublicRuntimeConfig,
+  getPublishedCmsDocument,
+} from '@/lib/config/public-config';
 import { LegalDocumentLayout } from '@/components/legal/LegalDocumentLayout';
 
 export const dynamic = 'force-dynamic';
@@ -21,25 +24,47 @@ const TOC = [
   { id: 'luat-ap-dung', label: 'Trách nhiệm, thay đổi điều khoản & luật áp dụng' },
 ];
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const [config, publishedDoc] = await Promise.all([
+    getPublicRuntimeConfig(),
+    getPublishedCmsDocument('terms'),
+  ]);
+  const maxPerDevice = config.settings.maxFreeAccountsPerDevice;
+  const termsVersion = publishedDoc?.version || config.settings.currentTermsVersion;
+
+  if (publishedDoc?.content?.body?.trim()) {
+    return (
+      <LegalDocumentLayout
+        eyebrow="PHÁP LÝ · ĐIỀU KHOẢN"
+        title={publishedDoc.title || 'Điều khoản sử dụng'}
+        version={termsVersion}
+        updatedAt={(publishedDoc.publishedAt || publishedDoc.updatedAt).slice(0, 10)}
+        toc={[]}
+        summaryPoints={[
+          `Phiên bản công bố: ${termsVersion}.`,
+          `Giới hạn gói miễn phí hiện hành: tối đa ${maxPerDevice} tài khoản mỗi thiết bị.`,
+        ]}
+      >
+        <div className="whitespace-pre-wrap text-[15px] leading-[1.75] text-ink">
+          {publishedDoc.content.body}
+        </div>
+      </LegalDocumentLayout>
+    );
+  }
+
   return (
     <LegalDocumentLayout
       eyebrow="PHÁP LÝ · ĐIỀU KHOẢN"
       title="Điều khoản sử dụng"
-      version={CURRENT_TERMS_VERSION}
+      version={termsVersion}
       updatedAt="29/12/2026"
       toc={TOC}
       summaryPoints={[
         'InvoCheck hỗ trợ đọc hoá đơn PDF và đối chiếu với file Excel kế toán; bạn vẫn phải kiểm tra lại kết quả trước khi dùng cho mục đích kế toán hoặc thuế.',
         'Gói Pro thanh toán theo kỳ (tháng hoặc năm), không tự động gia hạn. Bạn có thể ngừng dùng dịch vụ bất cứ lúc nào.',
-        'Mỗi thiết bị được cấp tối đa 3 tài khoản có hạn mức miễn phí; nghiêm cấm tạo nhiều tài khoản để lách giới hạn.',
+        `Mỗi thiết bị được cấp tối đa ${maxPerDevice} tài khoản có hạn mức miễn phí; nghiêm cấm tạo nhiều tài khoản để lách giới hạn.`,
       ]}
     >
-      <div className="rounded-[10px] border border-amber-border bg-amber-soft/60 p-4 text-[14px] leading-relaxed text-ink">
-        <strong>Lưu ý bản nháp:</strong> Các mục đánh dấu <code>[TODO]</code> cần chủ sản phẩm
-        điền đầy đủ thông tin pháp nhân và nhờ luật sư rà soát trước khi mở thu tiền chính thức.
-      </div>
-
       <section id="dich-vu" className="scroll-mt-24 space-y-3">
         <h2 className="font-display text-[22px] font-semibold text-ink">
           1. Dịch vụ &amp; Đơn vị vận hành
@@ -49,9 +74,9 @@ export default function TermsPage() {
           chiếu với bảng kê Excel của bộ phận kế toán.
         </p>
         <ul className="list-disc pl-6 space-y-1 text-muted">
-          <li>Đơn vị vận hành: <strong className="text-ink">[TODO — Tên doanh nghiệp / hộ kinh doanh]</strong></li>
-          <li>Địa chỉ trụ sở: <strong className="text-ink">[TODO — Địa chỉ đầy đủ]</strong></li>
-          <li>Mã số thuế / Giấy chứng nhận đăng ký: <strong className="text-ink">[TODO — MST / Số ĐKKD]</strong></li>
+          <li>Đơn vị vận hành: <strong className="text-ink">Đang cập nhật</strong></li>
+          <li>Địa chỉ trụ sở: <strong className="text-ink">Đang cập nhật</strong></li>
+          <li>Mã số thuế / Giấy chứng nhận đăng ký: <strong className="text-ink">Đang cập nhật</strong></li>
           <li>
             Kênh liên hệ &amp; tiếp nhận yêu cầu:{' '}
             <Link href="/support" className="font-semibold text-ledger underline">
@@ -63,14 +88,13 @@ export default function TermsPage() {
 
       <section id="ho-tro" className="scroll-mt-24 space-y-3">
         <h2 className="font-display text-[22px] font-semibold text-ink">
-          2. Kết quả chỉ để hỗ trợ
+          2. Kết quả chỉ mang tính hỗ trợ
         </h2>
         <p>
-          Việc bóc tách văn bản từ file PDF và so khớp dữ liệu Excel có thể phát sinh sai sót do
-          định dạng hoá đơn, lỗi phông chữ, file scan hoặc thay đổi cấu trúc cột kế toán. Mọi kết
-          quả do InvoCheck hiển thị chỉ có giá trị tham khảo hỗ trợ rà soát; người dùng có trách
-          nhiệm kiểm tra, đối chiếu lại trước khi chốt doanh số, lập báo cáo kế toán hoặc kê khai
-          thuế.
+          Khi đọc thông tin từ file PDF hoá đơn và so sánh với file Excel, đôi lúc vẫn có thể xảy
+          ra nhầm lẫn do mẫu hoá đơn khác nhau, file bị scan mờ hoặc bảng Excel đổi vị trí cột. Vì
+          vậy, kết quả trên InvoCheck giúp bạn rà soát nhanh hơn nhưng bạn vẫn cần kiểm tra lại
+          trước khi chốt doanh số, làm báo cáo kế toán hoặc kê khai thuế.
         </p>
       </section>
 
@@ -82,9 +106,10 @@ export default function TermsPage() {
           Bạn tự chịu trách nhiệm bảo mật mật khẩu và email khôi phục (nếu có) của tài khoản.
         </p>
         <p>
-          Để duy trì hạn mức dùng thử công bằng, mỗi thiết bị được cấp tối đa <strong>3 tài khoản
-          có lượt miễn phí</strong>. Tài khoản thứ 4 trên cùng thiết bị vẫn có thể đăng ký và nâng
-          cấp gói Pro bình thường. Việc xoá tài khoản không hoàn lại suất miễn phí trên thiết bị.
+          Để duy trì hạn mức dùng thử công bằng, mỗi thiết bị được cấp tối đa{' '}
+          <strong>{maxPerDevice} tài khoản có lượt miễn phí</strong>. Tài khoản vượt quá giới hạn
+          này trên cùng thiết bị vẫn có thể đăng ký và nâng cấp gói Pro bình thường. Việc xoá tài
+          khoản không hoàn lại suất miễn phí trên thiết bị.
         </p>
       </section>
 
@@ -113,14 +138,13 @@ export default function TermsPage() {
           và bạn vẫn xem, xuất Excel hoặc xoá bình thường.
         </p>
         <p>
-          <strong>Chính sách hoàn tiền:</strong> [TODO — Chủ sản phẩm &amp; luật sư bổ sung quy
-          định rõ ràng về điều kiện hoàn tiền / không hoàn tiền phần thời gian chưa sử dụng trước
-          khi thu tiền]. Trường hợp lỗi kỹ thuật thanh toán hoặc chuyển nhầm số tiền sẽ được tiếp
-          nhận đối soát qua{' '}
+          <strong>Chính sách hoàn tiền:</strong> Đang cập nhật. Nếu gặp sự cố thanh toán như
+          chuyển nhầm số tiền hoặc đã chuyển khoản nhưng gói chưa được kích hoạt, bạn hãy gửi yêu
+          cầu tại{' '}
           <Link href="/support?category=payment" className="font-semibold text-ledger underline">
-            ticket Thanh toán
-          </Link>
-          .
+            mục Hỗ trợ thanh toán
+          </Link>{' '}
+          để chúng tôi kiểm tra và xử lý ngay.
         </p>
       </section>
 
@@ -148,10 +172,10 @@ export default function TermsPage() {
         <p>
           <strong>Quy trình khiếu nại:</strong> Gửi khiếu nại tại{' '}
           <Link href="/support?category=complaint" className="font-semibold text-ledger underline">
-            /support (loại Khiếu nại)
+            Trung tâm hỗ trợ (mục Khiếu nại)
           </Link>
-          . Chúng tôi xác nhận đã tiếp nhận trong tối đa <strong>3 ngày làm việc</strong> và phản
-          hồi phương án giải quyết theo quy trình công bố ([TODO — thời hạn hoàn thành cụ thể]).
+          . Chúng tôi xác nhận đã tiếp nhận trong tối đa <strong>3 ngày làm việc</strong> và thông
+          báo phương án xử lý cụ thể (thời hạn hoàn thành chi tiết: đang cập nhật).
         </p>
       </section>
 
@@ -160,7 +184,7 @@ export default function TermsPage() {
           8. Giới hạn trách nhiệm, thay đổi điều khoản &amp; luật áp dụng
         </h2>
         <p>
-          [TODO — Luật sư rà soát điều khoản giới hạn trách nhiệm bồi thường]. Khi Điều khoản sử
+          Điều khoản giới hạn trách nhiệm bồi thường chi tiết: Đang cập nhật. Khi Điều khoản sử
           dụng có thay đổi phiên bản, hệ thống sẽ thông báo để bạn xem và xác nhận đồng ý lại; nếu
           từ chối, bạn vẫn có quyền xuất toàn bộ dữ liệu và xoá tài khoản.
         </p>

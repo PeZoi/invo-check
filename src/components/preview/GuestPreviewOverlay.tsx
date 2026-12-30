@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { ArrowRight, CheckCircle2, LogIn, Scale } from 'lucide-react';
 import { PREVIEW_RIBBON_ROWS } from '@/lib/preview/mock-data';
+import { useAppData } from '@/context/AppDataContext';
+import { formatLimitLabel } from '@/lib/config/types';
 import { Button } from '@/components/ui/Button';
 
 const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -29,6 +31,8 @@ interface GuestPreviewOverlayProps {
 export function GuestPreviewOverlay({ children }: GuestPreviewOverlayProps) {
   const pathname = usePathname();
   const prefersReduced = useReducedMotion();
+  const { runtimeConfig } = useAppData();
+  const freeSummary = `${formatLimitLabel(runtimeConfig.plans.free.invoiceLimit, 'hoá đơn')} và ${formatLimitLabel(runtimeConfig.plans.free.reconcileLimit, 'lượt đối chiếu')}`;
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const [lensActive, setLensActive] = useState(false);
@@ -314,7 +318,7 @@ export function GuestPreviewOverlay({ children }: GuestPreviewOverlayProps) {
               Có 1 hoá đơn lệch 180.000đ. Đăng nhập để soát sổ của bạn.
             </h3>
             <p className="text-[13px] text-muted">
-              30 hoá đơn và 2 lượt đối chiếu miễn phí. Không cần thẻ, email không bắt buộc.
+              {freeSummary} miễn phí. Không cần thẻ, email không bắt buộc.
             </p>
           </div>
 

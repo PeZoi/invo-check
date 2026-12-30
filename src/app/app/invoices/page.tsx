@@ -96,7 +96,7 @@ function InvoicesPageInner() {
   const dragDepthRef = useRef(0);
 
   const remainingQuota: number | null = useMemo(() => {
-    if (!authenticated || plan.isPro) return null;
+    if (!authenticated || plan.isPro || plan.invoicesLimit === null) return null;
     if (!plan.freeGranted) return 0;
     return Math.max(0, plan.invoicesLimit - plan.invoicesUsed);
   }, [authenticated, plan]);
@@ -519,7 +519,7 @@ function InvoicesPageInner() {
                 <span>
                   Bạn đã dùng hết{' '}
                   <strong className="font-mono">
-                    {plan.invoicesUsed}/{plan.invoicesLimit}
+                    {plan.invoicesUsed}/{plan.invoicesLimit ?? '∞'}
                   </strong>{' '}
                   lượt hoá đơn trọn đời của gói Free. Bạn vẫn xem, xuất và xoá hoá đơn cũ bình
                   thường.
@@ -529,7 +529,7 @@ function InvoicesPageInner() {
               <span>
                 Gói Free còn{' '}
                 <strong className="font-mono text-ledger">
-                  {remainingQuota}/{plan.invoicesLimit}
+                  {remainingQuota ?? '∞'}/{plan.invoicesLimit ?? '∞'}
                 </strong>{' '}
                 lượt lưu hoá đơn.
               </span>

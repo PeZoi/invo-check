@@ -11,6 +11,8 @@ import {
   useSpring,
 } from 'motion/react';
 import { LEDGER_EASE, NAVBAR_CONTENT } from '@/lib/landing-content';
+import type { TopAnnouncementConfig } from '@/lib/config/types';
+import { TopAnnouncementBanner } from '@/components/layout/TopAnnouncementBanner';
 import { useSafeReducedMotion } from '@/components/landing/useSafeReducedMotion';
 import { cn } from '@/lib/utils/cn';
 
@@ -84,7 +86,13 @@ function InvoCheckLogoMark({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-export function Navbar({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
+export function Navbar({
+  isAuthenticated = false,
+  announcement,
+}: {
+  isAuthenticated?: boolean;
+  announcement?: TopAnnouncementConfig;
+}) {
   const pathname = usePathname();
   const isHomeLanding = pathname === '/';
   const [scrolled, setScrolled] = useState(false);
@@ -137,14 +145,16 @@ export function Navbar({ isAuthenticated = false }: { isAuthenticated?: boolean 
 
   return (
     <>
-      <header
-        className={cn(
-          'fixed inset-x-0 top-0 z-50 transition-colors duration-200',
-          scrolled
-            ? 'h-[60px] border-b border-line bg-paper'
-            : 'h-16 border-b border-transparent bg-paper/90 md:h-[72px]'
-        )}
-      >
+      <div className="sticky top-0 z-50 w-full">
+        {announcement && <TopAnnouncementBanner announcement={announcement} />}
+        <header
+          className={cn(
+            'relative w-full transition-colors duration-200',
+            scrolled
+              ? 'h-[60px] border-b border-line bg-paper'
+              : 'h-16 border-b border-transparent bg-paper/95 backdrop-blur-sm md:h-[72px]'
+          )}
+        >
         <div className="landing-container flex h-full items-center justify-between gap-4">
           {/* Logo */}
           <Link
@@ -244,7 +254,8 @@ export function Navbar({ isAuthenticated = false }: { isAuthenticated?: boolean 
             style={{ scaleX: shouldReduceMotion ? scrollYProgress : scaleX }}
           />
         </div>
-      </header>
+        </header>
+      </div>
 
       {/* Menu Mobile toàn màn hình */}
       <AnimatePresence>

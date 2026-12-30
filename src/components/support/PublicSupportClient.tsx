@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useEffect, useState, useTransition } from 'react';
 import {
   AlertCircle,
   Check,
   CheckCircle2,
   Clock,
   Copy,
+  History,
   LifeBuoy,
   Loader2,
   Search,
   Send,
   ShieldAlert,
+  Trash2,
+  X,
 } from 'lucide-react';
 import {
   createPublicTicketAction,
@@ -34,6 +37,58 @@ import { Select } from '@/components/ui/Select';
 import { formatDateTimeDisplay } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 
+const RECENT_TICKETS_STORAGE_KEY = 'invocheck:public:recentTickets';
+const MAX_RECENT_TICKETS = 8;
+
+interface RecentTicketEntry {
+  code: string;
+  subject: string;
+  category: TicketCategory;
+  savedAt: string;
+}
+
+function isSensitiveCategory(cat: TicketCategory): boolean {
+  return cat === 'privacy' || cat === 'security';
+}
+
+function loadRecentTickets(): RecentTicketEntry[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(RECENT_TICKETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is RecentTicketEntry =>
+          Boolean(item) &&
+          typeof item.code === 'string' &&
+          item.code.trim().length > 0 &&
+          typeof item.subject === 'string' &&
+          typeof item.savedAt === 'string'
+      )
+      .slice(0, MAX_RECENT_TICKETS);
+  } catch {
+    return [];
+  }
+}
+
+function persistRecentTickets(list: RecentTicketEntry[]) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (list.length === 0) {
+      window.localStorage.removeItem(RECENT_TICKETS_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(
+        RECENT_TICKETS_STORAGE_KEY,
+        JSON.stringify(list.slice(0, MAX_RECENT_TICKETS))
+      );
+    }
+  } catch {
+    // Bỏ qua nếu trình duyệt chặn localStorage
+  }
+}
+
 interface PublicSupportClientProps {
   initialCategory?: TicketCategory;
   initialSubject?: string;
@@ -51,6 +106,9 @@ export function PublicSupportClient({
   const [privacyAction, setPrivacyAction] = useState<PrivacyAction>('access');
   const [subject, setSubject] = useState(initialSubject);
   const [body, setBody] = useState('');
+  const [rememberInBrowser, setRememberInBrowser] = useState(
+    !isSensitiveCategory(initialCategory)
+  );
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
 
@@ -62,19 +120,62 @@ export function PublicSupportClient({
 
   // Form tra cứu & trao đổi
   const [lookupInput, setLookupInput] = useState('');
+  const [rememberOnLookup, setRememberOnLookup] = useState(true);
+  const [recentTickets, setRecentTickets] = useState<RecentTicketEntry[]>([]);
   const [activeTicket, setActiveTicket] = useState<TicketDetailItem | null>(null);
   const [replyText, setReplyText] = useState('');
 
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setRecentTickets(loadRecentTickets());
+  }, []);
+
+  const upsertRecentTicket = (entry: RecentTicketEntry) => {
+    setRecentTickets((prev) => {
+      const normalizedCode = entry.code.trim().toUpperCase();
+      const filtered = prev.filter(
+        (item) => item.code.trim().toUpperCase() !== normalizedCode
+      );
+      const next = [
+        { ...entry, code: normalizedCode },
+        ...filtered,
+      ].slice(0, MAX_RECENT_TICKETS);
+      persistRecentTickets(next);
+      return next;
+    });
+  };
+
+  const removeRecentTicket = (codeToRemove: string) => {
+    setRecentTickets((prev) => {
+      const next = prev.filter((item) => item.code !== codeToRemove);
+      persistRecentTickets(next);
+      return next;
+    });
+  };
+
+  const clearAllRecentTickets = () => {
+    setRecentTickets([]);
+    persistRecentTickets([]);
+  };
+
+  const handleCategoryChange = (nextCategory: TicketCategory) => {
+    setCategory(nextCategory);
+    setRememberInBrowser(!isSensitiveCategory(nextCategory));
+  };
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const submittedSubject = subject.trim();
+    const submittedCategory = category;
+    const shouldSave = rememberInBrowser;
+
     startTransition(async () => {
       const res = await createPublicTicketAction({
-        category,
-        privacyAction: category === 'privacy' ? privacyAction : null,
-        subject,
+        category: submittedCategory,
+        privacyAction: submittedCategory === 'privacy' ? privacyAction : null,
+        subject: submittedSubject,
         body,
         turnstileToken,
       });
@@ -85,6 +186,14 @@ export function PublicSupportClient({
       }
       setCreatedResult({ lookupCode: res.lookupCode, dueAt: res.dueAt });
       setLookupInput(res.lookupCode);
+      if (shouldSave) {
+        upsertRecentTicket({
+          code: res.lookupCode,
+          subject: submittedSubject || TICKET_CATEGORY_LABELS[submittedCategory],
+          category: submittedCategory,
+          savedAt: new Date().toISOString(),
+        });
+      }
       setSubject('');
       setBody('');
     });
@@ -93,7 +202,10 @@ export function PublicSupportClient({
   const handleLookup = (e?: React.FormEvent, overrideCode?: string) => {
     e?.preventDefault();
     setError(null);
-    const code = (overrideCode ?? lookupInput).trim();
+    const code = (overrideCode ?? lookupInput).trim().toUpperCase();
+    if (overrideCode) {
+      setLookupInput(code);
+    }
     startTransition(async () => {
       const res = await lookupPublicTicketAction(code);
       if (!res.ok) {
@@ -102,6 +214,14 @@ export function PublicSupportClient({
         return;
       }
       setActiveTicket(res.ticket);
+      if (rememberOnLookup && !isSensitiveCategory(res.ticket.category)) {
+        upsertRecentTicket({
+          code,
+          subject: res.ticket.subject,
+          category: res.ticket.category,
+          savedAt: res.ticket.createdAt || new Date().toISOString(),
+        });
+      }
     });
   };
 
@@ -137,7 +257,7 @@ export function PublicSupportClient({
   const sla = activeTicket ? getTicketSlaState(activeTicket.dueAt, activeTicket.status) : 'normal';
 
   return (
-    <div className="max-w-3xl mx-auto pt-28 sm:pt-32 pb-20 px-5 space-y-8">
+    <div className="max-w-3xl mx-auto pt-12 sm:pt-16 pb-20 px-5 space-y-8">
       <div className="space-y-2.5">
         <p className="landing-eyebrow text-ledger">TRUNG TÂM HỖ TRỢ</p>
         <h1 className="landing-h2 text-ink">Gửi yêu cầu &amp; Tra cứu phản hồi</h1>
@@ -175,7 +295,19 @@ export function PublicSupportClient({
           )}
         >
           <Search className="w-4 h-4" />
-          Tra cứu bằng mã
+          <span>Tra cứu bằng mã</span>
+          {recentTickets.length > 0 && (
+            <span
+              className={cn(
+                'font-mono text-[11px] px-1.5 py-0.5 rounded-[5px] tabular-nums',
+                tab === 'lookup'
+                  ? 'bg-lime text-[#14211C] font-bold'
+                  : 'bg-surface-subtle text-ink'
+              )}
+            >
+              {recentTickets.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -200,7 +332,9 @@ export function PublicSupportClient({
                 </h2>
                 <p className="text-[14px] text-muted mt-1">
                   Hãy lưu lại mã tra cứu bên dưới để xem câu trả lời của đội ngũ hỗ trợ.
-                  Mã chỉ hiển thị một lần.
+                  {rememberInBrowser
+                    ? ' Mã cũng đã được ghi nhớ tạm trên trình duyệt này.'
+                    : ' Bạn đã tắt tự ghi nhớ — hãy sao chép mã ngay vì mã chỉ hiển thị một lần.'}
                 </p>
               </div>
             </div>
@@ -261,7 +395,7 @@ export function PublicSupportClient({
               <Select
                 label="Loại yêu cầu"
                 value={category}
-                onChange={(val) => setCategory(val as TicketCategory)}
+                onChange={(val) => handleCategoryChange(val as TicketCategory)}
                 options={(Object.keys(TICKET_CATEGORY_LABELS) as TicketCategory[]).map((cat) => ({
                   value: cat,
                   label: TICKET_CATEGORY_LABELS[cat],
@@ -311,6 +445,21 @@ export function PublicSupportClient({
               />
             </div>
 
+            <label className="flex items-start gap-2.5 text-[13px] text-ink cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberInBrowser}
+                onChange={(e) => setRememberInBrowser(e.target.checked)}
+                className="w-4 h-4 mt-0.5 accent-ledger shrink-0"
+              />
+              <span>
+                Ghi nhớ mã tra cứu trên trình duyệt này để tiện mở lại{' '}
+                <span className="text-muted">
+                  (chỉ lưu mã &amp; tiêu đề, bỏ tích nếu đang dùng máy tính chung)
+                </span>
+              </span>
+            </label>
+
             <TurnstileWidget
               onTokenChange={setTurnstileToken}
               resetSignal={turnstileReset}
@@ -324,28 +473,106 @@ export function PublicSupportClient({
         )
       ) : (
         <div className="space-y-5">
-          <form
-            onSubmit={handleLookup}
-            className="rounded-[12px] border border-line bg-surface p-5 flex flex-wrap items-end gap-3"
-          >
-            <div className="flex-1 min-w-[220px] space-y-1.5">
-              <label htmlFor="lookup-code" className="block text-[13px] font-medium text-ink">
-                Nhập mã tra cứu
-              </label>
+          <div className="rounded-[12px] border border-line bg-surface p-5 space-y-4">
+            <form
+              onSubmit={handleLookup}
+              className="flex flex-wrap items-end gap-3"
+            >
+              <div className="flex-1 min-w-[220px] space-y-1.5">
+                <label htmlFor="lookup-code" className="block text-[13px] font-medium text-ink">
+                  Nhập mã tra cứu
+                </label>
+                <input
+                  id="lookup-code"
+                  type="text"
+                  value={lookupInput}
+                  onChange={(e) => setLookupInput(e.target.value.toUpperCase())}
+                  placeholder="TK-XXXX-XXXX"
+                  className="w-full h-11 rounded-[8px] border border-line bg-surface px-3.5 font-mono text-[15px] tracking-[0.12em] uppercase text-ink focus:outline-none focus:border-ledger"
+                />
+              </div>
+              <Button type="submit" variant="primary" size="md" disabled={isPending}>
+                {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                Tra cứu
+              </Button>
+            </form>
+
+            <label className="inline-flex items-center gap-2 text-[12px] text-muted cursor-pointer select-none">
               <input
-                id="lookup-code"
-                type="text"
-                value={lookupInput}
-                onChange={(e) => setLookupInput(e.target.value.toUpperCase())}
-                placeholder="TK-XXXX-XXXX"
-                className="w-full h-11 rounded-[8px] border border-line bg-surface px-3.5 font-mono text-[15px] tracking-[0.12em] uppercase text-ink focus:outline-none focus:border-ledger"
+                type="checkbox"
+                checked={rememberOnLookup}
+                onChange={(e) => setRememberOnLookup(e.target.checked)}
+                className="w-3.5 h-3.5 accent-ledger"
               />
-            </div>
-            <Button type="submit" variant="primary" size="md" disabled={isPending}>
-              {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-              Tra cứu
-            </Button>
-          </form>
+              <span>Lưu mã vào danh sách gần đây sau khi tra cứu thành công</span>
+            </label>
+
+            {recentTickets.length > 0 && (
+              <div className="pt-3 border-t border-line space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted">
+                    <History className="w-3.5 h-3.5 text-ledger" />
+                    Ticket gần đây trên trình duyệt này
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearAllRecentTickets}
+                    className="inline-flex items-center gap-1 text-[12px] text-muted hover:text-stamp transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xoá khỏi máy này</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {recentTickets.map((item) => {
+                    const isActive =
+                      lookupInput.trim().toUpperCase() === item.code &&
+                      Boolean(activeTicket);
+                    return (
+                      <div
+                        key={item.code}
+                        className={cn(
+                          'group flex items-center justify-between gap-2 rounded-[9px] border px-3 py-2 transition-colors',
+                          isActive
+                            ? 'border-ledger bg-ledger-soft/50'
+                            : 'border-line bg-paper hover:border-line-strong'
+                        )}
+                      >
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleLookup(undefined, item.code)}
+                          className="min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-[12px] font-semibold text-ledger tracking-[0.06em]">
+                              {item.code}
+                            </span>
+                            <span className="text-[11px] text-muted truncate">
+                              · {TICKET_CATEGORY_LABELS[item.category] || 'Hỗ trợ'}
+                            </span>
+                          </div>
+                          <div className="text-[13px] font-medium text-ink truncate mt-0.5">
+                            {item.subject}
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeRecentTicket(item.code)}
+                          aria-label={`Xoá mã ${item.code} khỏi danh sách gần đây`}
+                          title="Xoá khỏi danh sách gần đây"
+                          className="p-1 rounded-[6px] text-muted hover:text-stamp hover:bg-surface transition-colors cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
           {activeTicket && (
             <div className="rounded-[12px] border border-line bg-surface p-6 space-y-5">

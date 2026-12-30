@@ -11,6 +11,7 @@ import {
   Crown,
   Download,
   FileSpreadsheet,
+  KeyRound,
   Loader2,
   Mail,
   Moon,
@@ -25,6 +26,7 @@ import {
 import { useAppData } from '@/context/AppDataContext';
 import type { AmountCompareMode } from '@/types/invoice';
 import {
+  changeMyPasswordAction,
   deleteAccountAction,
   updateRecoveryEmailAction,
 } from '@/lib/data/settings';
@@ -132,6 +134,14 @@ export default function SettingsPage() {
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetConfirmText, setResetConfirmText] = useState('');
   const [isResetting, setIsResetting] = useState(false);
+
+  // Modal đổi mật khẩu trực tiếp
+  const [changePwModalOpen, setChangePwModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [changePwError, setChangePwError] = useState<string | null>(null);
+  const [isChangingPw, setIsChangingPw] = useState(false);
 
   // Modal xoá tài khoản vĩnh viễn
   const [deleteAccModalOpen, setDeleteAccModalOpen] = useState(false);
@@ -274,6 +284,56 @@ export default function SettingsPage() {
       setNotice(res.message);
     } finally {
       setVerifyingCode(false);
+    }
+  };
+
+  const openChangePasswordModal = () => {
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setChangePwError(null);
+    setChangePwModalOpen(true);
+  };
+
+  const handleConfirmChangePassword = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setChangePwError(null);
+    if (!currentPassword) {
+      setChangePwError('Vui lòng nhập mật khẩu hiện tại.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setChangePwError('Mật khẩu mới cần tối thiểu 8 ký tự.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setChangePwError('Mật khẩu nhập lại chưa khớp.');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setChangePwError('Mật khẩu mới cần khác mật khẩu hiện tại.');
+      return;
+    }
+
+    setIsChangingPw(true);
+    try {
+      const res = await changeMyPasswordAction({
+        currentPassword,
+        newPassword,
+        confirmPassword: confirmNewPassword,
+      });
+      if (!res.ok) {
+        setChangePwError(res.error);
+        return;
+      }
+      setChangePwModalOpen(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setError(null);
+      setNotice(res.data.message);
+    } finally {
+      setIsChangingPw(false);
     }
   };
 
@@ -466,11 +526,14 @@ export default function SettingsPage() {
                           {account.username}
                         </div>
                       </div>
-                      <Link href="/reset-password">
-                        <Button variant="secondary" size="sm">
-                          Đổi / Khôi phục mật khẩu
-                        </Button>
-                      </Link>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={openChangePasswordModal}
+                      >
+                        <KeyRound className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        Đổi mật khẩu
+                      </Button>
                     </div>
 
                     {/* Email khôi phục dạng che */}
@@ -632,11 +695,11 @@ export default function SettingsPage() {
                       <p className="text-[13px] text-muted">
                         Đã dùng{' '}
                         <strong className="font-mono text-ink">
-                          {plan.invoicesUsed}/{plan.invoicesLimit}
+                          {plan.invoicesUsed}/{plan.invoicesLimit ?? '∞'}
                         </strong>{' '}
                         hoá đơn ·{' '}
                         <strong className="font-mono text-ink">
-                          {plan.reconciliationsUsed}/{plan.reconciliationsLimit}
+                          {plan.reconciliationsUsed}/{plan.reconciliationsLimit ?? '∞'}
                         </strong>{' '}
                         lượt đối chiếu (tính trọn đời).
                       </p>
@@ -1156,6 +1219,101 @@ export default function SettingsPage() {
             autoComplete="off"
           />
         </div>
+      </Modal>
+
+      {/* Modal đổi mật khẩu trực tiếp */}
+      <Modal
+        open={changePwModalOpen}
+        onClose={() => !isChangingPw && setChangePwModalOpen(false)}
+        title="Đổi mật khẩu"
+        subtitle={`Cập nhật mật khẩu mới cho tài khoản ${account?.username || ''}.`}
+        maxWidthClass="max-w-md"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={isChangingPw}
+              onClick={() => setChangePwModalOpen(false)}
+            >
+              Huỷ
+            </Button>
+            <Button
+              variant="primary"
+              disabled={
+                isChangingPw ||
+                !currentPassword ||
+                newPassword.length < 8 ||
+                !confirmNewPassword
+              }
+              onClick={() => void handleConfirmChangePassword()}
+            >
+              {isChangingPw ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Đang lưu...
+                </>
+              ) : (
+                'Lưu mật khẩu mới'
+              )}
+            </Button>
+          </>
+        }
+      >
+        <form onSubmit={handleConfirmChangePassword} className="space-y-4">
+          {changePwError && (
+            <div className="p-3 rounded-[8px] border border-stamp-border bg-stamp-soft text-[13px] text-stamp flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={2} />
+              <span>{changePwError}</span>
+            </div>
+          )}
+
+          <Input
+            label="Mật khẩu hiện tại *"
+            type="password"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => {
+              setCurrentPassword(e.target.value);
+              if (changePwError) setChangePwError(null);
+            }}
+            placeholder="Nhập mật khẩu đang dùng"
+          />
+
+          <Input
+            label="Mật khẩu mới *"
+            type="password"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => {
+              setNewPassword(e.target.value);
+              if (changePwError) setChangePwError(null);
+            }}
+            placeholder="Tối thiểu 8 ký tự"
+          />
+
+          <Input
+            label="Nhập lại mật khẩu mới *"
+            type="password"
+            autoComplete="new-password"
+            value={confirmNewPassword}
+            onChange={(e) => {
+              setConfirmNewPassword(e.target.value);
+              if (changePwError) setChangePwError(null);
+            }}
+            placeholder="Nhập lại mật khẩu mới"
+          />
+
+          <div className="pt-1 text-[12px] text-muted">
+            Quên mật khẩu hiện tại?{' '}
+            <Link
+              href="/reset-password"
+              className="font-semibold text-ledger hover:underline"
+            >
+              Khôi phục bằng email
+            </Link>
+          </div>
+          <button type="submit" className="hidden" aria-hidden="true" />
+        </form>
       </Modal>
 
       {/* Modal xác nhận xoá tài khoản vĩnh viễn */}

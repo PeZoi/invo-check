@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import { getServerAuthClaims } from '@/lib/supabase/server';
+import { getPublicRuntimeConfig } from '@/lib/config/public-config';
+import { formatLimitLabel } from '@/lib/config/types';
+import { formatNumber } from '@/lib/utils/format';
 import { LandingMotionProvider } from '@/components/landing/LandingMotionProvider';
 import { Navbar } from '@/components/landing/Navbar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
@@ -7,27 +10,36 @@ import { PricingContent } from '@/components/pricing/PricingContent';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Bảng giá — InvoCheck',
-  description:
-    'Trả tiền khi bạn thấy nó đáng. Gói Free 30 hoá đơn & 2 lượt đối chiếu trọn đời; gói Pro 79.000đ/tháng hoặc 790.000đ/năm không giới hạn.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getPublicRuntimeConfig();
+  const invText = formatLimitLabel(config.plans.free.invoiceLimit, 'hoá đơn');
+  const recText = formatLimitLabel(config.plans.free.reconcileLimit, 'lượt đối chiếu');
+  return {
+    title: 'Bảng giá — InvoCheck',
+    description: `Trả tiền khi bạn thấy nó đáng. Gói Free ${invText} & ${recText} trọn đời; gói Pro ${formatNumber(config.prices.month)}đ/tháng hoặc ${formatNumber(config.prices.year)}đ/năm.`,
+  };
+}
 
 export default async function PricingPage() {
-  let isAuthenticated = false;
-  try {
-    const claims = await getServerAuthClaims();
-    isAuthenticated = Boolean(claims?.userId);
-  } catch {
-    isAuthenticated = false;
-  }
+  const [runtimeConfig, isAuthenticated] = await Promise.all([
+    getPublicRuntimeConfig(),
+    getServerAuthClaims()
+      .then((c) => Boolean(c?.userId))
+      .catch(() => false),
+  ]);
 
   return (
     <LandingMotionProvider>
       <div className="landing-root relative min-h-screen bg-paper text-ink selection:bg-ledger-soft selection:text-ink">
-        <Navbar isAuthenticated={isAuthenticated} />
+        <Navbar
+          isAuthenticated={isAuthenticated}
+          announcement={runtimeConfig.settings.topAnnouncement}
+        />
         <main id="noi-dung-chinh">
-          <PricingContent isAuthenticated={isAuthenticated} />
+          <PricingContent
+            isAuthenticated={isAuthenticated}
+            runtimeConfig={runtimeConfig}
+          />
         </main>
         <LandingFooter />
       </div>

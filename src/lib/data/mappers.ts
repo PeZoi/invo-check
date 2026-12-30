@@ -132,6 +132,8 @@ export function mapPaymentOrderRowToSummary(row: PaymentOrderRow): PaymentOrderS
   return {
     orderCode: Number(row.order_code),
     cycle: row.cycle === 'year' ? 'year' : 'month',
+    listAmount: Number(row.list_amount ?? row.amount),
+    discountAmount: Number(row.discount_amount ?? 0),
     amount: Number(row.amount),
     status,
     createdAt: row.created_at,
@@ -155,25 +157,32 @@ export function mapDatabaseError(err: { message?: string } | null | undefined): 
       error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
     };
   }
+  if (msg.includes('ACCOUNT_LOCKED')) {
+    return {
+      code: 'ACCOUNT_LOCKED',
+      error:
+        'Tài khoản của bạn đang bị tạm khoá thao tác ghi. Bạn vẫn có thể xem, xuất sao lưu Excel hoặc gửi ticket hỗ trợ.',
+    };
+  }
   if (msg.includes('QUOTA_INVOICES')) {
     return {
       code: 'QUOTA_INVOICES',
       error:
-        'Bạn đã vượt hạn mức 30 hoá đơn trọn đời của gói Free. Hãy giảm bớt số hoá đơn chọn lưu hoặc nâng cấp lên Pro.',
+        'Bạn đã vượt hạn mức hoá đơn của gói hiện tại. Hãy giảm bớt số hoá đơn chọn lưu hoặc nâng cấp lên Pro.',
     };
   }
   if (msg.includes('QUOTA_RECONCILIATIONS')) {
     return {
       code: 'QUOTA_RECONCILIATIONS',
       error:
-        'Bạn đã dùng hết 2 lượt đối chiếu trọn đời của gói Free. Nâng cấp Pro để đối chiếu không giới hạn.',
+        'Bạn đã dùng hết lượt đối chiếu của gói hiện tại. Nâng cấp Pro để đối chiếu không giới hạn.',
     };
   }
   if (msg.includes('QUOTA_DEVICE')) {
     return {
       code: 'QUOTA_DEVICE',
       error:
-        'Thiết bị này đã hết 3 suất dùng miễn phí. Tài khoản vẫn có thể nâng cấp gói Pro hoặc gửi ticket hỗ trợ.',
+        'Thiết bị này đã hết suất dùng miễn phí. Tài khoản vẫn có thể nâng cấp gói Pro hoặc gửi ticket hỗ trợ.',
     };
   }
   if (msg.includes('INVOICE_CLAIMED')) {

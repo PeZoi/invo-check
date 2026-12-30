@@ -3,10 +3,14 @@
 import { z } from 'zod';
 import type { AppSettings } from '@/types/invoice';
 import type { Database } from '@/types/database';
-import { createSupabaseServerClient, getServerAuthClaims } from '@/lib/supabase/server';
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+  getServerAuthClaims,
+} from '@/lib/supabase/server';
+import { getPublicRuntimeConfig } from '@/lib/config/public-config';
 import {
   AUTH_CODE_TTL_MS,
-  CURRENT_TERMS_VERSION,
   maskEmail,
   toInternalAuthEmail,
 } from '@/lib/auth/constants';
@@ -43,6 +47,24 @@ const deleteAccountSchema = z.object({
   currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại.'),
   confirmText: z.string().trim(),
 });
+
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại.'),
+    newPassword: z
+      .string()
+      .min(8, 'Mật khẩu mới cần tối thiểu 8 ký tự.')
+      .max(128, 'Mật khẩu mới tối đa 128 ký tự.'),
+    confirmPassword: z.string(),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Mật khẩu nhập lại chưa khớp.',
+  })
+  .refine((d) => d.newPassword !== d.currentPassword, {
+    path: ['newPassword'],
+    message: 'Mật khẩu mới cần khác mật khẩu hiện tại.',
+  });
 
 async function verifyCurrentUserPassword(
   userId: string,
@@ -152,12 +174,14 @@ export async function acceptLatestTermsAction(): Promise<
     };
   }
 
+  const runtimeConfig = await getPublicRuntimeConfig();
+  const termsVersion = runtimeConfig.settings.currentTermsVersion;
   const consentedAt = new Date().toISOString();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
     .from('profiles')
     .update({
-      terms_version: CURRENT_TERMS_VERSION,
+      terms_version: termsVersion,
       consented_at: consentedAt,
     })
     .eq('id', claims.userId);
@@ -169,7 +193,7 @@ export async function acceptLatestTermsAction(): Promise<
 
   return {
     ok: true,
-    data: { termsVersion: CURRENT_TERMS_VERSION, consentedAt },
+    data: { termsVersion, consentedAt },
   };
 }
 
@@ -362,11 +386,79 @@ export async function deleteAccountAction(input: {
     return {
       ok: false,
       code: 'UNKNOWN',
-      error: 'Không thể xoá dữ liệu tài khoản lúc này. Vui lòng thử lại hoặc gửi ticket hỗ trợ.',
+      error: 'Không thể xoá dữ liệu tài khoản lúc này. Vui lòng thử lại hoặc gửi yêu cầu hỗ trợ.',
     };
+  }
+
+  // Nếu máy chủ có cấu hình SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY thì xoá luôn tài khoản đăng nhập
+  const adminClient = createSupabaseAdminClient();
+  if (adminClient) {
+    await adminClient.auth.admin.deleteUser(claims.userId).catch(() => undefined);
   }
 
   await supabase.auth.signOut();
 
   return { ok: true, data: { deleted: true } };
+}
+
+/**
+ * Đổi mật khẩu trực tiếp khi đã đăng nhập (chỉ cần mật khẩu hiện tại + mật khẩu mới).
+ * Chạy bằng Publishable Key (supabase.auth.updateUser), không cần service role key.
+ */
+export async function changeMyPasswordAction(input: {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}): Promise<DataActionResult<{ message: string }>> {
+  const claims = await getServerAuthClaims();
+  if (!claims?.userId) {
+    return {
+      ok: false,
+      code: 'UNAUTHENTICATED',
+      error: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+    };
+  }
+
+  const parsed = changePasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    const flat = z.flattenError(parsed.error);
+    return {
+      ok: false,
+      code: 'VALIDATION',
+      error:
+        flat.formErrors[0] ||
+        Object.values(flat.fieldErrors).flat()[0] ||
+        'Thông tin đổi mật khẩu chưa hợp lệ.',
+    };
+  }
+
+  const verified = await verifyCurrentUserPassword(
+    claims.userId,
+    parsed.data.currentPassword
+  );
+  if (!verified.ok) {
+    return {
+      ok: false,
+      code: 'VALIDATION',
+      error: 'Mật khẩu hiện tại chưa chính xác.',
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.newPassword,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      code: 'UNKNOWN',
+      error: 'Không thể cập nhật mật khẩu lúc này. Vui lòng thử lại.',
+    };
+  }
+
+  return {
+    ok: true,
+    data: { message: 'Đã đổi mật khẩu thành công.' },
+  };
 }

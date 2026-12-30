@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CURRENT_TERMS_VERSION } from '@/lib/auth/constants';
+import {
+  getPublicRuntimeConfig,
+  getPublishedCmsDocument,
+} from '@/lib/config/public-config';
 import { LegalDocumentLayout } from '@/components/legal/LegalDocumentLayout';
 
 export const dynamic = 'force-dynamic';
@@ -18,27 +21,47 @@ const TOC = [
   { id: 'xoa-tai-khoan', label: 'Xoá tài khoản & dữ liệu chống lách hạn mức' },
 ];
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const [config, publishedDoc] = await Promise.all([
+    getPublicRuntimeConfig(),
+    getPublishedCmsDocument('privacy'),
+  ]);
+  const maxPerDevice = config.settings.maxFreeAccountsPerDevice;
+  const termsVersion = publishedDoc?.version || config.settings.currentTermsVersion;
+
+  if (publishedDoc?.content?.body?.trim()) {
+    return (
+      <LegalDocumentLayout
+        eyebrow="PHÁP LÝ · DỮ LIỆU CÁ NHÂN"
+        title={publishedDoc.title || 'Chính sách dữ liệu'}
+        version={termsVersion}
+        updatedAt={(publishedDoc.publishedAt || publishedDoc.updatedAt).slice(0, 10)}
+        toc={[]}
+        summaryPoints={[
+          `Phiên bản công bố: ${termsVersion}.`,
+          `Giới hạn thiết bị miễn phí hiện hành: tối đa ${maxPerDevice} tài khoản/máy.`,
+        ]}
+      >
+        <div className="whitespace-pre-wrap text-[15px] leading-[1.75] text-ink">
+          {publishedDoc.content.body}
+        </div>
+      </LegalDocumentLayout>
+    );
+  }
+
   return (
     <LegalDocumentLayout
       eyebrow="PHÁP LÝ · DỮ LIỆU CÁ NHÂN"
       title="Chính sách dữ liệu"
-      version={CURRENT_TERMS_VERSION}
+      version={termsVersion}
       updatedAt="29/12/2026"
       toc={TOC}
       summaryPoints={[
-        'Chỉ thu thập thông tin tối thiểu để vận hành dịch vụ (username, mật khẩu đã băm, trường hoá đơn đã bóc tách và kết quả đối chiếu). Email khôi phục là tuỳ chọn.',
-        'Không lưu file PDF hoá đơn, không lưu cả sheet Excel kế toán, không bán dữ liệu và không dùng cho quảng cáo.',
-        'Bạn có thể tự xuất và xoá dữ liệu ngay trong Cài đặt, hoặc gửi yêu cầu quyền dữ liệu cá nhân qua ticket hỗ trợ theo thời hạn luật định.',
+        'Chỉ lưu những thông tin tối thiểu để ứng dụng chạy được (tên đăng nhập, mật khẩu đã mã hoá, thông tin chính của hoá đơn và kết quả đối chiếu). Email khôi phục là tuỳ chọn.',
+        'Không lưu file PDF hoá đơn, không lưu cả file Excel của kế toán, không bán dữ liệu và không dùng để quảng cáo.',
+        'Bạn có thể tự tải file sao lưu hoặc xoá dữ liệu ngay trong Cài đặt bất cứ lúc nào.',
       ]}
     >
-      <div className="rounded-[10px] border border-amber-border bg-amber-soft/60 p-4 text-[14px] leading-relaxed text-ink">
-        <strong>Lưu ý bản nháp:</strong> Chính sách này được soạn căn cứ Luật Bảo vệ dữ liệu cá
-        nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Các mục <code>[TODO]</code> và hồ sơ đánh
-        giá tác động chuyển dữ liệu ra nước ngoài cần được chủ sản phẩm và luật sư hoàn tất trước
-        khi vận hành thương mại.
-      </div>
-
       <section id="thu-thap" className="scroll-mt-24 space-y-4">
         <h2 className="font-display text-[22px] font-semibold text-ink">
           1. Dữ liệu thu thập, mục đích &amp; thời gian giữ
@@ -54,34 +77,36 @@ export default function PrivacyPage() {
             </thead>
             <tbody className="divide-y divide-line">
               <tr>
-                <td className="py-3 px-4 font-medium">Username, mật khẩu đã băm</td>
-                <td className="py-3 px-4 text-muted">Đăng nhập và khôi phục quyền truy cập</td>
-                <td className="py-3 px-4 text-muted">Đến khi xoá tài khoản</td>
+                <td className="py-3 px-4 font-medium">Tên đăng nhập &amp; mật khẩu (đã mã hoá)</td>
+                <td className="py-3 px-4 text-muted">Giúp bạn đăng nhập và bảo vệ tài khoản</td>
+                <td className="py-3 px-4 text-muted">Đến khi bạn xoá tài khoản</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium">Email khôi phục (nếu bạn tự nhập)</td>
-                <td className="py-3 px-4 text-muted">Gửi mã 6 số để xác minh và lấy lại mật khẩu</td>
+                <td className="py-3 px-4 font-medium">Email khôi phục (nếu bạn tự thêm)</td>
+                <td className="py-3 px-4 text-muted">Gửi mã 6 số khi bạn cần xác minh hoặc lấy lại mật khẩu</td>
                 <td className="py-3 px-4 text-muted">Đến khi bạn gỡ email hoặc xoá tài khoản</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium">Trường hoá đơn &amp; kết quả đối chiếu (gồm tên người mua, tên nhân viên KD)</td>
-                <td className="py-3 px-4 text-muted">Cung cấp tính năng quản lý và đối chiếu</td>
+                <td className="py-3 px-4 font-medium">Thông tin hoá đơn &amp; kết quả đối chiếu (gồm tên người mua, tên nhân viên kinh doanh)</td>
+                <td className="py-3 px-4 text-muted">Hiển thị danh sách hoá đơn và đối chiếu với file Excel của bạn</td>
                 <td className="py-3 px-4 text-muted">Đến khi bạn xoá dữ liệu hoặc xoá tài khoản</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium">Mã thiết bị (cookie ký HMAC, visitor ID) &amp; mã băm SHA-256 hoá đơn</td>
-                <td className="py-3 px-4 text-muted">Áp dụng giới hạn gói miễn phí (3 tài khoản/máy, chống tải lại hoá đơn Free)</td>
-                <td className="py-3 px-4 text-muted">[TODO — thời hạn cụ thể], kể cả sau khi xoá tài khoản</td>
+                <td className="py-3 px-4 font-medium">Mã nhận diện thiết bị &amp; dấu nhận diện hoá đơn đã mã hoá</td>
+                <td className="py-3 px-4 text-muted">
+                  Áp dụng giới hạn dùng thử ({maxPerDevice} tài khoản miễn phí/máy và tránh dùng lại hoá đơn miễn phí ở nhiều tài khoản)
+                </td>
+                <td className="py-3 px-4 text-muted">Đang cập nhật (giữ lại cả sau khi xoá tài khoản)</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium">Đơn thanh toán &amp; mã tham chiếu giao dịch (không lưu tên/STK người chuyển)</td>
-                <td className="py-3 px-4 text-muted">Kích hoạt gói Pro và đối soát kế toán</td>
-                <td className="py-3 px-4 text-muted">[TODO — theo quy định lưu trữ chứng từ kế toán]</td>
+                <td className="py-3 px-4 font-medium">Thông tin đơn hàng &amp; mã giao dịch (không lưu tên hay số tài khoản ngân hàng của bạn)</td>
+                <td className="py-3 px-4 text-muted">Kích hoạt gói Pro và đối soát thanh toán</td>
+                <td className="py-3 px-4 text-muted">Đang cập nhật (theo quy định lưu trữ chứng từ kế toán)</td>
               </tr>
               <tr>
-                <td className="py-3 px-4 font-medium">Log kỹ thuật, địa chỉ IP (dạng băm giới hạn tốc độ)</td>
-                <td className="py-3 px-4 text-muted">Bảo mật, chống tấn công và sửa lỗi (không ghi nội dung hoá đơn hay Excel vào log)</td>
-                <td className="py-3 px-4 text-muted">[TODO — ví dụ 30–90 ngày]</td>
+                <td className="py-3 px-4 font-medium">Nhật ký chống spam và sửa lỗi hệ thống</td>
+                <td className="py-3 px-4 text-muted">Giữ hệ thống ổn định, chống đăng nhập tự động (không ghi nội dung hoá đơn hay file Excel)</td>
+                <td className="py-3 px-4 text-muted">Đang cập nhật</td>
               </tr>
             </tbody>
           </table>
@@ -90,19 +115,18 @@ export default function PrivacyPage() {
 
       <section id="ben-xu-ly" className="scroll-mt-24 space-y-3">
         <h2 className="font-display text-[22px] font-semibold text-ink">
-          2. Bên xử lý dữ liệu &amp; nơi lưu trữ
+          2. Đơn vị cung cấp hạ tầng &amp; nơi lưu trữ
         </h2>
         <p>
-          Để vận hành dịch vụ ổn định, InvoCheck sử dụng hạ tầng của các nhà cung cấp sau. Một số
-          dữ liệu có thể được lưu trữ và xử lý tại máy chủ đặt ở nước ngoài (cụ thể theo khu vực
-          máy chủ bạn chọn):
+          Để ứng dụng chạy ổn định và nhanh, InvoCheck sử dụng dịch vụ hạ tầng của các đối tác
+          dưới đây. Một phần dữ liệu có thể được lưu trên máy chủ đặt ở nước ngoài:
         </p>
         <ul className="list-disc pl-6 space-y-1.5 text-muted">
-          <li><strong className="text-ink">Supabase</strong> (Cơ sở dữ liệu PostgreSQL &amp; xác thực): [TODO — ghi rõ vùng đặt máy chủ, ví dụ Singapore].</li>
-          <li><strong className="text-ink">Vercel</strong> (Lưu trữ và chạy ứng dụng web): [TODO — vùng máy chủ / mạng biên toàn cầu].</li>
-          <li><strong className="text-ink">payOS</strong> (Cổng thanh toán QR chuyển khoản): máy chủ đặt tại Việt Nam.</li>
-          <li><strong className="text-ink">Cloudflare</strong> (Turnstile chống bot): mạng biên toàn cầu.</li>
-          <li><strong className="text-ink">Google (Gmail SMTP)</strong> (Chỉ khi gửi mã xác minh 6 số tới email khôi phục): hạ tầng toàn cầu của Google.</li>
+          <li><strong className="text-ink">Supabase</strong> (lưu dữ liệu tài khoản và hoá đơn): Đang cập nhật.</li>
+          <li><strong className="text-ink">Vercel</strong> (máy chủ chạy trang web): Đang cập nhật.</li>
+          <li><strong className="text-ink">payOS</strong> (cổng thanh toán chuyển khoản QR): máy chủ đặt tại Việt Nam.</li>
+          <li><strong className="text-ink">Cloudflare</strong> (kiểm tra chống đăng ký tự động): hệ thống máy chủ toàn cầu.</li>
+          <li><strong className="text-ink">Google Gmail</strong> (chỉ dùng khi gửi mã xác minh 6 số tới email khôi phục của bạn): hạ tầng toàn cầu của Google.</li>
         </ul>
       </section>
 
@@ -111,9 +135,9 @@ export default function PrivacyPage() {
           3. Cam kết sử dụng dữ liệu
         </h2>
         <p>
-          InvoCheck <strong>không bán dữ liệu cá nhân</strong>, không chia sẻ danh sách khách hàng
-          hoặc hoá đơn của bạn cho bên thứ ba phục vụ mục đích tiếp thị hay quảng cáo, và không
-          ghi nội dung hoá đơn hay file Excel vào nhật ký hệ thống (log).
+          InvoCheck <strong>không bán thông tin cá nhân</strong>, không chia sẻ danh sách khách
+          hàng hay hoá đơn của bạn cho bên thứ ba để quảng cáo, và không ghi nội dung hoá đơn hay
+          file Excel vào nhật ký lỗi của hệ thống.
         </p>
       </section>
 
@@ -122,16 +146,16 @@ export default function PrivacyPage() {
           4. Quyền của bạn &amp; thời hạn xử lý
         </h2>
         <p>
-          Bạn có quyền xem, chỉnh sửa, xuất bản sao, xoá dữ liệu, rút lại sự đồng ý, hạn chế hoặc
-          phản đối xử lý dữ liệu và khiếu nại. Nút <strong>Xuất sao lưu (.xlsx)</strong> và{' '}
-          <strong>Xoá dữ liệu / Xoá tài khoản</strong> trong mục Cài đặt hoạt động ngay lập tức.
+          Bạn luôn có quyền xem, sửa, tải bản sao, yêu cầu ngừng xử lý hoặc xoá dữ liệu của mình.
+          Hai nút <strong>Xuất sao lưu (.xlsx)</strong> và{' '}
+          <strong>Xoá dữ liệu / Xoá tài khoản</strong> trong mục Cài đặt có hiệu lực ngay lập tức.
         </p>
         <p>
-          Với các yêu cầu cần xử lý thủ công, vui lòng gửi tại{' '}
+          Nếu cần hỗ trợ thêm, bạn hãy gửi yêu cầu tại{' '}
           <Link href="/support?category=privacy" className="font-semibold text-ledger underline">
-            Trung tâm hỗ trợ (loại Dữ liệu cá nhân)
+            Trung tâm hỗ trợ (mục Dữ liệu cá nhân)
           </Link>
-          . Thời hạn xử lý áp dụng:
+          . Thời gian phản hồi và xử lý:
         </p>
 
         <div className="overflow-x-auto rounded-[12px] border border-line bg-surface">
@@ -139,18 +163,18 @@ export default function PrivacyPage() {
             <thead>
               <tr className="bg-paper border-b border-line">
                 <th className="py-3 px-4 font-semibold">Loại yêu cầu</th>
-                <th className="py-3 px-4 font-semibold">Báo đã tiếp nhận</th>
+                <th className="py-3 px-4 font-semibold">Xác nhận tiếp nhận</th>
                 <th className="py-3 px-4 font-semibold">Hoàn thành tối đa</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               <tr>
-                <td className="py-3 px-4">Xem, sửa, cung cấp bản sao dữ liệu</td>
+                <td className="py-3 px-4">Xem, sửa hoặc nhận bản sao dữ liệu</td>
                 <td className="py-3 px-4 font-mono">2 ngày làm việc</td>
                 <td className="py-3 px-4 font-mono">10 ngày</td>
               </tr>
               <tr>
-                <td className="py-3 px-4">Rút đồng ý, hạn chế, phản đối xử lý</td>
+                <td className="py-3 px-4">Rút đồng ý, hạn chế hoặc ngừng xử lý dữ liệu</td>
                 <td className="py-3 px-4 font-mono">2 ngày làm việc</td>
                 <td className="py-3 px-4 font-mono">15 ngày</td>
               </tr>
@@ -166,16 +190,17 @@ export default function PrivacyPage() {
 
       <section id="xoa-tai-khoan" className="scroll-mt-24 space-y-3">
         <h2 className="font-display text-[22px] font-semibold text-ink">
-          5. Xoá tài khoản &amp; dữ liệu giữ lại để chống lách hạn mức
+          5. Khi bạn xoá tài khoản
         </h2>
         <p>
-          Khi bạn xoá tài khoản, toàn bộ hồ sơ tài khoản, email khôi phục, danh sách hoá đơn và
-          lịch sử đối chiếu sẽ bị xoá vĩnh viễn khỏi cơ sở dữ liệu nghiệp vụ.
+          Khi bạn bấm xoá tài khoản, toàn bộ thông tin tài khoản, email khôi phục, danh sách hoá
+          đơn và lịch sử đối chiếu của bạn sẽ bị xoá vĩnh viễn khỏi hệ thống.
         </p>
         <p>
-          Để đảm bảo tính công bằng của gói miễn phí, hệ thống chỉ giữ lại <strong>suất thiết
-          bị</strong> và <strong>mã băm một chiều SHA-256</strong> của hoá đơn đã dùng (không kèm
-          tên người mua, số tiền hay bất kỳ nội dung đọc được nào của hoá đơn).
+          Để đảm bảo gói dùng thử công bằng cho mọi người, hệ thống chỉ giữ lại{' '}
+          <strong>lượt dùng thử đã cấp trên thiết bị</strong> và{' '}
+          <strong>dấu nhận diện đã mã hoá</strong> của các hoá đơn miễn phí đã dùng (dấu này không
+          chứa tên người mua, số tiền hay bất kỳ nội dung nào có thể đọc lại được).
         </p>
       </section>
     </LegalDocumentLayout>

@@ -9,30 +9,30 @@ const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const SECURITY_CARDS = [
   {
     id: 'https',
-    title: 'Kết nối HTTPS giữa trình duyệt và máy chủ',
+    title: 'Kết nối được mã hoá an toàn',
     description:
-      'Mọi lưu lượng trao đổi giữa trình duyệt của bạn với ứng dụng, cơ sở dữ liệu và cổng thanh toán đều truyền qua giao thức HTTPS có mã hoá đường truyền TLS.',
+      'Mọi thông tin truyền giữa máy tính của bạn với InvoCheck và cổng thanh toán đều được mã hoá qua kết nối bảo mật HTTPS, tránh bị nghe lén trên đường truyền.',
     Icon: GlobeLock,
   },
   {
     id: 'rls',
-    title: 'Tách dữ liệu theo tài khoản bằng Row Level Security',
+    title: 'Dữ liệu tách biệt theo từng tài khoản',
     description:
-      'Toàn bộ 15 bảng dữ liệu trong PostgreSQL bật Row Level Security (RLS) và xác thực phiên bằng getClaims() ở máy chủ. Tài khoản A không thể đọc hay sửa dữ liệu của tài khoản B kể cả khi gọi API trực tiếp.',
+      'Dữ liệu của ai chỉ tài khoản đó mới xem và chỉnh sửa được. Tài khoản khác không thể truy cập vào hoá đơn hay lịch sử đối chiếu của bạn, và người quản trị cũng không xem được nội dung hoá đơn.',
     Icon: ShieldCheck,
   },
   {
     id: 'hashing',
-    title: 'Mật khẩu được băm, không lưu dạng đọc được',
+    title: 'Không lưu mật khẩu gốc',
     description:
-      'Mật khẩu tài khoản và mã xác minh 6 số đều được băm mật mã một chiều. Không ai, kể cả quản trị viên, xem lại được mật khẩu gốc của bạn.',
+      'Mật khẩu đăng nhập và mã xác minh 6 số đều được mã hoá bảo mật ngay khi lưu. Không một ai — kể cả quản trị viên hệ thống — có thể xem lại mật khẩu của bạn.',
     Icon: KeyRound,
   },
   {
     id: 'minimal-storage',
-    title: 'Không lưu file PDF và cả sheet Excel',
+    title: 'Không lưu file PDF và cả file Excel',
     description:
-      'File PDF hoá đơn được đọc và bóc tách ngay trên trình duyệt của bạn; máy chủ chỉ lưu các trường cần thiết (số hoá đơn, ký hiệu, ngày, người mua, số tiền). Khi đối chiếu, máy chủ chỉ lưu các dòng kết quả, không lưu toàn bộ sheet Excel của kế toán.',
+      'File PDF hoá đơn được đọc ngay trên trình duyệt của bạn chứ không gửi lên máy chủ; hệ thống chỉ lưu các thông tin chính (số hoá đơn, ký hiệu, ngày, người mua, số tiền). Khi đối chiếu, hệ thống chỉ lưu phần kết quả, không lưu toàn bộ bảng Excel của kế toán.',
     Icon: FileX2,
   },
 ];

@@ -2,10 +2,16 @@
 
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { createSupabaseServerClient, getServerAuthClaims } from '@/lib/supabase/server';
 import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+  getServerAuthClaims,
+} from '@/lib/supabase/server';
+import { getPublicRuntimeConfig } from '@/lib/config/public-config';
+import { recordSecurityEventSafe } from '@/lib/config/security-log';
+import {
+  AUTH_CODE_MAX_ATTEMPTS,
   AUTH_CODE_TTL_MS,
-  CURRENT_TERMS_VERSION,
   USERNAME_REGEX,
   maskEmail,
   sanitizeNextPath,
@@ -13,7 +19,9 @@ import {
 } from './constants';
 import {
   generateSixDigitCode,
+  hashSecret,
   sha256Hex,
+  verifySecret,
 } from './crypto';
 import { getOrCreateDeviceCookieHash } from './device';
 import { sendAuthCodeEmail } from './mailer';
@@ -129,6 +137,22 @@ export async function signUpAction(input: {
   agreedTerms: boolean;
   turnstileToken?: string;
 }): Promise<SignUpActionResult> {
+  const runtimeConfig = await getPublicRuntimeConfig();
+  if (runtimeConfig.settings.maintenanceMode.enabled) {
+    return {
+      ok: false,
+      error:
+        runtimeConfig.settings.maintenanceMode.message ||
+        'Hệ thống đang bảo trì. Vui lòng thử lại sau ít phút.',
+    };
+  }
+  if (!runtimeConfig.settings.allowSignups) {
+    return {
+      ok: false,
+      error: 'Hệ thống hiện tạm ngừng tiếp nhận đăng ký tài khoản mới.',
+    };
+  }
+
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) {
     const flat = z.flattenError(parsed.error);
@@ -186,7 +210,7 @@ export async function signUpAction(input: {
     options: {
       data: {
         username,
-        terms_version: CURRENT_TERMS_VERSION,
+        terms_version: runtimeConfig.settings.currentTermsVersion,
         consented_at: consentedAt,
       },
     },
@@ -342,6 +366,9 @@ export async function signInAction(input: {
   });
 
   if (error || !data.user) {
+    void recordSecurityEventSafe('signin_failed', username, {
+      ip_hash: ipHash.slice(0, 16),
+    });
     return {
       ok: false,
       error: 'Sai username hoặc mật khẩu.',
@@ -474,27 +501,258 @@ export async function resendRecoveryEmailCodeAction(): Promise<SimpleActionResul
 }
 
 // ============================================================================
-// 5. Quên mật khẩu (khi hệ thống chạy ở chế độ chỉ dùng Publishable key)
+// 5. Quên mật khẩu qua mã 6 số gửi tới email khôi phục đã xác minh
 // ============================================================================
 
-const PASSWORD_RESET_SUPPORT_NOTICE =
-  'Chế độ chỉ dùng Publishable Key không cho phép đặt lại mật khẩu tự động không cần đăng nhập. Vui lòng gửi yêu cầu hỗ trợ tại trang /support kèm username để quản trị viên hỗ trợ.';
+const PASSWORD_RESET_UNCONFIGURED_NOTICE =
+  'Tính năng tự đặt lại mật khẩu qua email đang tạm bảo trì. Vui lòng gửi yêu cầu tại Trung tâm hỗ trợ (/support) kèm tên đăng nhập để được hỗ trợ ngay.';
 
-export async function requestPasswordResetEmailAction(_input: {
+const NEUTRAL_RESET_SENT_MESSAGE =
+  'Nếu tài khoản có email khôi phục đã xác minh, mã 6 số đã được gửi tới hộp thư của bạn (hiệu lực 15 phút). Hãy kiểm tra cả thư mục Spam.';
+
+const resetConfirmSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(1, 'Vui lòng nhập username.')
+      .transform((v) => v.toLowerCase()),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Mã xác minh gồm đúng 6 chữ số.'),
+    newPassword: passwordSchema,
+    confirmPassword: z.string(),
+    turnstileToken: z.string().optional().default(''),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ['confirmPassword'],
+    message: 'Mật khẩu nhập lại chưa khớp.',
+  });
+
+export async function requestPasswordResetEmailAction(input: {
   username: string;
   turnstileToken?: string;
 }): Promise<SimpleActionResult> {
-  void _input;
-  return { ok: false, error: PASSWORD_RESET_SUPPORT_NOTICE };
+  const adminClient = createSupabaseAdminClient();
+  if (!adminClient) {
+    console.error(
+      '[InvoCheck] Thiếu SUPABASE_SECRET_KEY hoặc SUPABASE_SERVICE_ROLE_KEY cho /reset-password.'
+    );
+    return { ok: false, error: PASSWORD_RESET_UNCONFIGURED_NOTICE };
+  }
+
+  const username = input.username?.trim().toLowerCase() || '';
+  if (!username) {
+    return { ok: false, error: 'Vui lòng nhập username tài khoản cần khôi phục.' };
+  }
+
+  const [clientIp, ipHash] = await Promise.all([getClientIp(), getClientIpHash()]);
+  const turnstile = await verifyTurnstileToken(input.turnstileToken, clientIp);
+  if (!turnstile.ok) {
+    return { ok: false, error: turnstile.errorMessage || 'Xác minh bảo mật thất bại.' };
+  }
+
+  const [ipRate, userRate] = await Promise.all([
+    consumeRateLimit(`reset:req:ip:${ipHash}`, 20, 3600),
+    consumeRateLimit(`reset:req:user:${username}`, 5, 3600),
+  ]);
+  if (!ipRate.allowed || !userRate.allowed) {
+    return {
+      ok: false,
+      error: 'Bạn đã yêu cầu gửi mã quá nhiều lần trong giờ qua. Vui lòng thử lại sau.',
+    };
+  }
+
+  const { data: profile } = await adminClient
+    .from('profiles')
+    .select('id, username')
+    .eq('username', username)
+    .maybeSingle();
+
+  if (!profile?.id) {
+    return { ok: true, message: NEUTRAL_RESET_SENT_MESSAGE };
+  }
+
+  const { data: recEmail } = await adminClient
+    .from('recovery_emails')
+    .select('email, verified_at')
+    .eq('user_id', profile.id)
+    .maybeSingle();
+
+  if (!recEmail?.email || !recEmail.verified_at) {
+    return { ok: true, message: NEUTRAL_RESET_SENT_MESSAGE };
+  }
+
+  const code = generateSixDigitCode();
+  const codeHash = hashSecret(code);
+  const expiresAt = new Date(Date.now() + AUTH_CODE_TTL_MS).toISOString();
+
+  await adminClient.from('auth_codes').upsert(
+    {
+      user_id: profile.id,
+      purpose: 'reset_password',
+      code_hash: codeHash,
+      expires_at: expiresAt,
+      attempts: 0,
+    },
+    { onConflict: 'user_id,purpose' }
+  );
+
+  const mailRes = await sendAuthCodeEmail({
+    userId: profile.id,
+    toEmail: recEmail.email,
+    username: profile.username,
+    code,
+    purpose: 'reset_password',
+  });
+
+  if (!mailRes.sent) {
+    if (mailRes.reason === 'smtp_unconfigured') {
+      console.error(
+        '[InvoCheck] Thiếu GMAIL_SMTP_USER hoặc GMAIL_SMTP_APP_PASSWORD khi gửi email khôi phục.'
+      );
+      return {
+        ok: false,
+        error:
+          'Hệ thống gửi email xác minh đang tạm bảo trì. Vui lòng thử lại sau hoặc gửi yêu cầu tại /support.',
+      };
+    }
+    if (mailRes.reason === 'rate_limited') {
+      return {
+        ok: false,
+        error: 'Tài khoản đã vượt giới hạn gửi email xác minh trong giờ này. Vui lòng thử lại sau.',
+      };
+    }
+    return {
+      ok: false,
+      error: 'Không thể gửi email chứa mã xác minh lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau.',
+    };
+  }
+
+  return { ok: true, message: NEUTRAL_RESET_SENT_MESSAGE };
 }
 
-export async function resetPasswordWithEmailCodeAction(_input: {
+export async function resetPasswordWithEmailCodeAction(input: {
   username: string;
   code: string;
   newPassword: string;
   confirmPassword: string;
   turnstileToken?: string;
 }): Promise<SimpleActionResult> {
-  void _input;
-  return { ok: false, error: PASSWORD_RESET_SUPPORT_NOTICE };
+  const adminClient = createSupabaseAdminClient();
+  if (!adminClient) {
+    console.error(
+      '[InvoCheck] Thiếu SUPABASE_SECRET_KEY hoặc SUPABASE_SERVICE_ROLE_KEY cho /reset-password.'
+    );
+    return { ok: false, error: PASSWORD_RESET_UNCONFIGURED_NOTICE };
+  }
+
+  const parsed = resetConfirmSchema.safeParse(input);
+  if (!parsed.success) {
+    const flat = z.flattenError(parsed.error);
+    return {
+      ok: false,
+      error:
+        flat.formErrors[0] ||
+        Object.values(flat.fieldErrors).flat()[0] ||
+        'Thông tin đặt lại mật khẩu chưa hợp lệ.',
+    };
+  }
+
+  const { username, code, newPassword, turnstileToken } = parsed.data;
+  const [clientIp, ipHash] = await Promise.all([getClientIp(), getClientIpHash()]);
+
+  const turnstile = await verifyTurnstileToken(turnstileToken, clientIp);
+  if (!turnstile.ok) {
+    return { ok: false, error: turnstile.errorMessage || 'Xác minh bảo mật thất bại.' };
+  }
+
+  const ipRate = await consumeRateLimit(`reset:confirm:ip:${ipHash}`, 30, 900);
+  if (!ipRate.allowed) {
+    return { ok: false, error: 'Thử quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.' };
+  }
+
+  const { data: profile } = await adminClient
+    .from('profiles')
+    .select('id, username')
+    .eq('username', username)
+    .maybeSingle();
+
+  if (!profile?.id) {
+    return { ok: false, error: 'Mã xác minh không hợp lệ hoặc đã hết hạn.' };
+  }
+
+  const { data: codeRow } = await adminClient
+    .from('auth_codes')
+    .select('*')
+    .eq('user_id', profile.id)
+    .eq('purpose', 'reset_password')
+    .maybeSingle();
+
+  if (!codeRow) {
+    return { ok: false, error: 'Không có mã đặt lại mật khẩu đang hoạt động. Hãy yêu cầu gửi lại.' };
+  }
+
+  if (new Date(codeRow.expires_at).getTime() < Date.now()) {
+    await adminClient
+      .from('auth_codes')
+      .delete()
+      .eq('user_id', profile.id)
+      .eq('purpose', 'reset_password');
+    return { ok: false, error: 'Mã xác minh đã hết hạn (quá 15 phút). Hãy yêu cầu gửi mã mới.' };
+  }
+
+  if (codeRow.attempts >= AUTH_CODE_MAX_ATTEMPTS) {
+    await adminClient
+      .from('auth_codes')
+      .delete()
+      .eq('user_id', profile.id)
+      .eq('purpose', 'reset_password');
+    return { ok: false, error: 'Bạn đã nhập sai quá 5 lần. Hãy yêu cầu gửi mã mới.' };
+  }
+
+  if (!verifySecret(code, codeRow.code_hash)) {
+    const nextAttempts = codeRow.attempts + 1;
+    if (nextAttempts >= AUTH_CODE_MAX_ATTEMPTS) {
+      await adminClient
+        .from('auth_codes')
+        .delete()
+        .eq('user_id', profile.id)
+        .eq('purpose', 'reset_password');
+      return { ok: false, error: 'Bạn đã nhập sai quá 5 lần. Hãy yêu cầu gửi mã mới.' };
+    }
+    await adminClient
+      .from('auth_codes')
+      .update({ attempts: nextAttempts })
+      .eq('user_id', profile.id)
+      .eq('purpose', 'reset_password');
+    return {
+      ok: false,
+      error: `Mã xác minh chưa đúng (còn ${AUTH_CODE_MAX_ATTEMPTS - nextAttempts} lần thử).`,
+    };
+  }
+
+  const { error: updateErr } = await adminClient.auth.admin.updateUserById(
+    profile.id,
+    { password: newPassword }
+  );
+
+  if (updateErr) {
+    return {
+      ok: false,
+      error: 'Không thể cập nhật mật khẩu mới lúc này. Vui lòng thử lại.',
+    };
+  }
+
+  await adminClient
+    .from('auth_codes')
+    .delete()
+    .eq('user_id', profile.id)
+    .eq('purpose', 'reset_password');
+
+  return {
+    ok: true,
+    message: 'Mật khẩu của bạn đã được cập nhật. Bạn có thể đăng nhập ngay bằng mật khẩu mới.',
+  };
 }

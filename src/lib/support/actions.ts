@@ -3,6 +3,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import { createSupabaseServerClient, getServerAuthClaims } from '@/lib/supabase/server';
+import { requireAdminAction } from '@/lib/admin/guard';
 import { sha256Hex } from '@/lib/auth/crypto';
 import { consumeRateLimit, getClientIp, getClientIpHash } from '@/lib/auth/rate-limit';
 import { verifyTurnstileToken } from '@/lib/auth/turnstile';
@@ -382,14 +383,14 @@ export async function replyMyTicketAction(input: {
 }
 
 // ============================================================================
-// 4. Quản trị Ticket (/admin/tickets) — chỉ is_admin = true (kiểm tra trong DB)
+// 4. Quản trị Ticket (/admin/tickets) — kiểm tra bảng admins ở máy chủ
 // ============================================================================
 
 export async function listAdminTicketsAction(): Promise<
   { ok: true; tickets: TicketDetailItem[] } | { ok: false; error: string }
 > {
-  const claims = await getServerAuthClaims();
-  if (!claims?.userId) return { ok: false, error: 'Chưa đăng nhập.' };
+  const auth = await requireAdminAction();
+  if (!auth.ok) return auth;
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc('admin_list_tickets');
@@ -414,8 +415,8 @@ export async function adminReplyTicketAction(input: {
   internal: boolean;
   nextStatus?: TicketStatus;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const claims = await getServerAuthClaims();
-  if (!claims?.userId) return { ok: false, error: 'Chưa đăng nhập.' };
+  const auth = await requireAdminAction();
+  if (!auth.ok) return auth;
 
   const parsedBody = replyBodySchema.safeParse(input.body);
   if (!parsedBody.success || !z.uuid().safeParse(input.ticketId).success) {
@@ -452,8 +453,8 @@ export async function adminUpdateTicketStatusAction(input: {
   ticketId: string;
   status: TicketStatus;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const claims = await getServerAuthClaims();
-  if (!claims?.userId) return { ok: false, error: 'Chưa đăng nhập.' };
+  const auth = await requireAdminAction();
+  if (!auth.ok) return auth;
 
   if (!z.uuid().safeParse(input.ticketId).success || !statusSchema.safeParse(input.status).success) {
     return { ok: false, error: 'Tham số không hợp lệ.' };
@@ -482,8 +483,8 @@ export async function adminUpdateTicketStatusAction(input: {
 export async function adminGrantFreeSlotAction(
   rawUsername: string
 ): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
-  const claims = await getServerAuthClaims();
-  if (!claims?.userId) return { ok: false, error: 'Chưa đăng nhập.' };
+  const auth = await requireAdminAction();
+  if (!auth.ok) return auth;
 
   const username = rawUsername.trim().toLowerCase();
   if (!username) return { ok: false, error: 'Vui lòng nhập username.' };

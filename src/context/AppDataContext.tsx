@@ -20,6 +20,7 @@ import {
   recordBackupTimestampAction,
   updateSettingsAction,
 } from '@/lib/data/settings';
+import type { PublicRuntimeConfig } from '@/lib/config/types';
 import {
   EMPTY_PLAN_SNAPSHOT,
   type AccountSnapshot,
@@ -45,6 +46,7 @@ interface AppDataContextValue {
   authenticated: boolean;
   account: AccountSnapshot | null;
   plan: PlanSnapshot;
+  runtimeConfig: PublicRuntimeConfig;
   invoices: Invoice[];
   settings: AppSettings;
   reconciliationHistory: ReconciliationSummarySnapshot[];
@@ -120,6 +122,9 @@ export function AppDataProvider({
   const [authenticated, setAuthenticated] = useState(initialData.authenticated);
   const [account, setAccount] = useState<AccountSnapshot | null>(initialData.account);
   const [plan, setPlan] = useState<PlanSnapshot>(initialData.plan || EMPTY_PLAN_SNAPSHOT);
+  const [runtimeConfig, setRuntimeConfig] = useState<PublicRuntimeConfig>(
+    initialData.runtimeConfig
+  );
   const [invoices, setInvoices] = useState<Invoice[]>(
     initialData.authenticated ? initialData.invoices : MOCK_PREVIEW_INVOICES
   );
@@ -182,6 +187,7 @@ export function AppDataProvider({
       setAuthenticated(res.data.authenticated);
       setAccount(res.data.account);
       setPlan(res.data.plan);
+      setRuntimeConfig(res.data.runtimeConfig);
       setInvoices(res.data.invoices);
       setSettings(res.data.settings);
       setReconciliationHistory(res.data.reconciliationHistory);
@@ -598,6 +604,7 @@ export function AppDataProvider({
       authenticated,
       account,
       plan,
+      runtimeConfig,
       invoices,
       settings,
       reconciliationHistory,
@@ -630,6 +637,7 @@ export function AppDataProvider({
       authenticated,
       account,
       plan,
+      runtimeConfig,
       invoices,
       settings,
       reconciliationHistory,

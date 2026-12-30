@@ -268,26 +268,41 @@ export function CheckoutOrderView({
               </div>
             </div>
 
-            <div className="pt-4 border-t border-dashed border-line flex items-baseline justify-between gap-2">
-              <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">
-                SỐ TIỀN CHÍNH XÁC
-              </span>
-              <div className="inline-flex items-center gap-2">
-                <span className="font-mono text-[28px] font-semibold text-ink tabular-nums">
-                  {formatCurrency(order.amount)}
+            <div className="pt-4 border-t border-dashed border-line space-y-2">
+              {order.discountAmount > 0 && (
+                <div className="flex items-baseline justify-between gap-2 text-[13px]">
+                  <span className="text-muted">
+                    Giá gốc{' '}
+                    <span className="font-mono line-through">
+                      {formatCurrency(order.listAmount)}
+                    </span>
+                  </span>
+                  <span className="font-mono font-semibold text-ledger">
+                    Giảm {formatCurrency(order.discountAmount)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">
+                  SỐ TIỀN CHÍNH XÁC
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy(String(order.amount), 'amount')}
-                  aria-label="Sao chép số tiền"
-                  className="p-1.5 rounded-[6px] border border-line bg-paper text-muted hover:text-ink cursor-pointer"
-                >
-                  {copiedField === 'amount' ? (
-                    <Check className="w-4 h-4 text-ledger" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                </button>
+                <div className="inline-flex items-center gap-2">
+                  <span className="font-mono text-[28px] font-semibold text-ink tabular-nums">
+                    {formatCurrency(order.amount)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy(String(order.amount), 'amount')}
+                    aria-label="Sao chép số tiền"
+                    className="p-1.5 rounded-[6px] border border-line bg-paper text-muted hover:text-ink cursor-pointer"
+                  >
+                    {copiedField === 'amount' ? (
+                      <Check className="w-4 h-4 text-ledger" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -484,7 +499,7 @@ export function CheckoutOrderView({
                 <Clock className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-[18px] font-semibold text-ink">Đơn đã hết hạn (15 phút)</h2>
+                <h2 className="text-[18px] font-semibold text-ink">Đơn thanh toán đã hết hạn</h2>
                 <p className="text-[13px] text-muted">
                   Đừng chuyển khoản vào mã QR này nữa. Nếu bạn vừa chuyển khoản kịp trước khi
                   hết hạn, hãy tạo ticket hỗ trợ kèm mã đơn{' '}

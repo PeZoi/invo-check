@@ -139,6 +139,7 @@ export default function ReconcilePage() {
     hydrated,
     authenticated,
     plan,
+    runtimeConfig,
     invoices,
     settings,
     reconciliationHistory,
@@ -293,11 +294,12 @@ export default function ReconcilePage() {
     };
   }, [authenticated, workbookState, selectedSheet, activeMonth]);
 
-  const remainingReconciliations = plan.isPro
-    ? null
-    : plan.freeGranted
-      ? Math.max(0, plan.reconciliationsLimit - plan.reconciliationsUsed)
-      : 0;
+  const remainingReconciliations =
+    plan.isPro || plan.reconciliationsLimit === null
+      ? null
+      : plan.freeGranted
+        ? Math.max(0, plan.reconciliationsLimit - plan.reconciliationsUsed)
+        : 0;
 
   const handleFileSelected = async (file: File) => {
     if (!authenticated) {
@@ -458,9 +460,9 @@ export default function ReconcilePage() {
     }
   };
 
-  // Tìm hoá đơn thiếu ở sheet khác — Pro mới mở khoá (mục 2 & 5)
+  // Tìm hoá đơn thiếu ở sheet khác — kiểm tra quyền features.search_sheets
   const handleSearchMissingInOtherSheets = () => {
-    if (!plan.isPro) {
+    if (!plan.features.search_sheets) {
       setUpgradeModal({ open: true, reason: 'locked_cross_sheet' });
       return;
     }
@@ -487,7 +489,10 @@ export default function ReconcilePage() {
   };
 
   const handleSelectViewMode = (mode: ViewMode) => {
-    if (!plan.isPro && (mode === 'table' || mode === 'excel')) {
+    if (
+      (mode === 'table' && !plan.features.view_table) ||
+      (mode === 'excel' && !plan.features.raw_sheet)
+    ) {
       setLockShakeTab((prev) => ({ tab: mode, key: prev.key + 1 }));
     }
     setViewMode(mode);
@@ -543,7 +548,8 @@ export default function ReconcilePage() {
             <>
               <AlertTriangle className="w-4 h-4 text-amber shrink-0" strokeWidth={2} />
               <span>
-                Thiết bị này đã hết 3 suất miễn phí. Nâng cấp Pro để đối chiếu không giới hạn.
+                Thiết bị này đã hết {runtimeConfig.settings.maxFreeAccountsPerDevice} suất miễn phí.
+                Nâng cấp Pro để đối chiếu không giới hạn.
               </span>
             </>
           ) : remainingReconciliations === 0 ? (
@@ -552,7 +558,7 @@ export default function ReconcilePage() {
               <span>
                 Bạn đã dùng hết{' '}
                 <strong className="font-mono">
-                  {plan.reconciliationsUsed}/{plan.reconciliationsLimit}
+                  {plan.reconciliationsUsed}/{plan.reconciliationsLimit ?? '∞'}
                 </strong>{' '}
                 lượt đối chiếu miễn phí (tổ hợp mới cần gói Pro).
               </span>
@@ -562,11 +568,11 @@ export default function ReconcilePage() {
               <AlertCircle className="w-4 h-4 text-amber shrink-0" strokeWidth={2} />
               <span>
                 <strong>
-                  Lượt này sẽ dùng 1 trong {plan.reconciliationsLimit} lượt miễn phí
+                  Lượt này sẽ dùng 1 trong {plan.reconciliationsLimit ?? '∞'} lượt miễn phí
                 </strong>{' '}
                 (hiện còn{' '}
                 <span className="font-mono font-semibold text-amber">
-                  {remainingReconciliations}/{plan.reconciliationsLimit}
+                  {remainingReconciliations ?? '∞'}/{plan.reconciliationsLimit ?? '∞'}
                 </span>{' '}
                 lượt). Đổi tên KD hay Trước/Sau VAT trên cùng file &amp; sheet sau đó không
                 tính thêm.
@@ -576,7 +582,7 @@ export default function ReconcilePage() {
         </div>
         <ReconcileQuotaTicks
           used={plan.reconciliationsUsed}
-          limit={plan.reconciliationsLimit}
+          limit={plan.reconciliationsLimit ?? 0}
           justConsumed={justConsumedCredit}
         />
       </div>
@@ -590,7 +596,7 @@ export default function ReconcilePage() {
         allowAllMonths={false}
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            {authenticated && !plan.isPro && (
+            {authenticated && !plan.isPro && plan.reconciliationsLimit !== null && (
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-line bg-surface text-[12px]">
                 <span className="text-muted">Lượt Free:</span>
                 <ReconcileQuotaTicks
@@ -1042,7 +1048,7 @@ export default function ReconcilePage() {
               onJumpToSheet={(sheet) => handleSelectSheet(sheet)}
             />
           ) : viewMode === 'table' ? (
-            plan.isPro ? (
+            plan.features.view_table ? (
               <ReconciliationTable
                 items={serverResult.items}
                 activeFilter={activeFilter}
@@ -1055,7 +1061,7 @@ export default function ReconcilePage() {
                 }
               />
             )
-          ) : plan.isPro ? (
+          ) : plan.features.raw_sheet ? (
             parsedSheet ? (
               <ExcelSheetViewer
                 sheetData={parsedSheet}
@@ -1169,7 +1175,7 @@ export default function ReconcilePage() {
         </div>
       )}
 
-      {/* Lịch sử đối chiếu đã lưu (xem lại miễn phí; Free xem 2 tháng gần nhất) */}
+      {/* Lịch sử đối chiếu đã lưu (xem lại miễn phí; Free xem theo plans.history_months) */}
       {authenticated && reconciliationHistory.length > 0 && (
         <section
           aria-label="Lịch sử đối chiếu đã lưu"
@@ -1183,8 +1189,8 @@ export default function ReconcilePage() {
               </h2>
             </div>
             <div className="flex items-center gap-2 text-[12px] text-muted">
-              {!plan.isPro && (
-                <span>Gói Free hiển thị trong 2 tháng gần nhất ·</span>
+              {!plan.isPro && plan.historyMonths !== null && (
+                <span>Gói Free hiển thị trong {plan.historyMonths} tháng gần nhất ·</span>
               )}
               <span>Xem lại không tốn lượt</span>
             </div>
@@ -1253,9 +1259,9 @@ export default function ReconcilePage() {
             })}
           </ul>
 
-          {!plan.isPro && (
+          {!plan.isPro && plan.historyMonths !== null && (
             <div className="px-5 py-3 bg-paper border-t border-line flex flex-wrap items-center justify-between gap-2 text-[12px] text-muted">
-              <span>Cần tra cứu lịch sử đối chiếu cũ hơn 2 tháng?</span>
+              <span>Cần tra cứu lịch sử đối chiếu cũ hơn {plan.historyMonths} tháng?</span>
               <Link
                 href="/pricing"
                 className="inline-flex items-center gap-1 font-semibold text-ledger hover:underline"

@@ -47,7 +47,7 @@ export const LANDING_META = {
   url: 'https://invo-check.vercel.app/',
   title: 'InvoCheck — Sổ hoá đơn & đối chiếu kế toán cuối tháng',
   description:
-    'Tải hoá đơn PDF và file Excel của kế toán. InvoCheck chỉ ra hoá đơn nào thiếu, nhầm người hay lệch tiền. 30 hoá đơn và 2 lượt đối chiếu miễn phí.',
+    'Tải hoá đơn PDF và file Excel của kế toán. InvoCheck chỉ ra hoá đơn nào thiếu, nhầm người hay lệch tiền. Có gói Free dùng thử miễn phí.',
 } as const;
 
 export const NAVBAR_CONTENT = {
@@ -78,7 +78,7 @@ export const HERO_CONTENT = {
     label: 'Đăng ký miễn phí',
     href: '/sign-up',
   },
-  storageNote: '30 hoá đơn và 2 lượt đối chiếu miễn phí. Không cần thẻ, email không bắt buộc.',
+  storageNote: 'Có gói Free dùng thử miễn phí. Không cần thẻ, email không bắt buộc.',
   stage: {
     sampleBadge: 'Số liệu minh hoạ',
     ledgerHeader: 'BẢNG ĐỐI CHIẾU CUỐI THÁNG',
@@ -370,37 +370,37 @@ export const FAQ_CONTENT = {
       id: 'storage',
       question: 'Dữ liệu hoá đơn được lưu ở đâu? Có lưu file PDF không?',
       answer:
-        'Các trường hoá đơn đã bóc tách (số hoá đơn, ký hiệu, ngày lập, người mua, số tiền) và kết quả đối chiếu được lưu trên máy chủ theo từng tài khoản, cách ly bằng Row Level Security. File PDF được đọc trên trình duyệt và không lưu lên máy chủ; file Excel kế toán cũng không lưu cả sheet.',
+        'Hệ thống chỉ lưu các thông tin chính của hoá đơn (số hoá đơn, ký hiệu, ngày lập, người mua, số tiền) và kết quả đối chiếu, tách riêng cho từng tài khoản nên người khác không thể xem được. File PDF được đọc ngay trên máy của bạn và không lưu lên máy chủ; file Excel của kế toán cũng không bị lưu lại cả bảng.',
     },
     {
       id: 'switch-computer',
       question: 'Đổi máy tính hoặc dùng ở văn phòng và ở nhà thì sao?',
       answer:
-        'Bạn chỉ cần đăng nhập cùng một tài khoản InvoCheck trên máy mới là thấy đầy đủ toàn bộ hoá đơn, cài đặt và lịch sử đối chiếu. Bạn vẫn có thể xuất file sao lưu Excel (.xlsx) bất cứ lúc nào để lưu trữ riêng.',
+        'Bạn chỉ cần đăng nhập cùng một tài khoản InvoCheck trên máy mới là thấy đầy đủ hoá đơn, cài đặt và lịch sử đối chiếu. Bạn cũng có thể tải file Excel sao lưu (.xlsx) về máy bất cứ lúc nào.',
     },
     {
       id: 'forgot-password',
       question: 'Quên mật khẩu thì lấy lại bằng cách nào?',
       answer:
-        'Bạn có thể thêm email khôi phục (không bắt buộc) trong Cài đặt và xác minh bằng mã 6 số. Khi quên mật khẩu, hãy vào trang Khôi phục mật khẩu hoặc gửi yêu cầu tại trang Hỗ trợ để được cấp lại truy cập.',
+        'Bạn có thể thêm email khôi phục (không bắt buộc) trong mục Cài đặt và xác nhận bằng mã 6 số. Khi quên mật khẩu, bạn vào trang Quên mật khẩu để lấy lại ngay, hoặc gửi yêu cầu tại trang Hỗ trợ.',
     },
     {
       id: 'free-limits',
-      question: 'Gói Free giới hạn 30 hoá đơn và 2 lượt đối chiếu được tính ra sao?',
+      question: 'Lượt dùng miễn phí được tính như thế nào?',
       answer:
-        'Hạn mức gói Free tính trọn đời theo tài khoản (xoá hoá đơn không hoàn lượt; hoá đơn trùng bị bỏ qua và không trừ lượt). Một lượt đối chiếu tính theo tổ hợp mới gồm Kỳ + file Excel + Sheet — bạn lọc, đổi tên KD, đổi Trước/Sau VAT hoặc xem lại kết quả đã lưu đều không tốn thêm lượt.',
+        'Lượt miễn phí tính trọn đời theo tài khoản (xoá hoá đơn không hoàn lại lượt; hoá đơn bị trùng sẽ tự bỏ qua và không mất lượt). Mỗi lần bạn đối chiếu với một file Excel hoặc một trang tính mới trong kỳ mới sẽ tính 1 lượt — còn việc lọc lại, đổi tên nhân viên, đổi Trước/Sau VAT hay mở xem lại kết quả cũ đều miễn phí.',
     },
     {
       id: 'pro-expiry',
-      question: 'Khi hết hạn gói Pro thì dữ liệu của tôi có bị khoá hay mất không?',
+      question: 'Khi hết hạn gói Pro thì dữ liệu của tôi có bị mất không?',
       answer:
-        'Không. Gói Pro không tự động gia hạn. Khi hết hạn, toàn bộ hoá đơn và dữ liệu của bạn vẫn giữ nguyên; bạn vẫn xem, xuất Excel và xoá bình thường. Việc thêm hoá đơn mới hoặc chạy tổ hợp đối chiếu mới sẽ áp theo hạn mức Free với bộ đếm đã dùng.',
+        'Không. Gói Pro không tự động trừ tiền hay gia hạn. Khi hết hạn, toàn bộ hoá đơn và lịch sử của bạn vẫn còn nguyên; bạn vẫn xem, tải file Excel và xoá bình thường, chỉ phần thêm mới hoặc đối chiếu mới sẽ quay về giới hạn gói miễn phí.',
     },
     {
       id: 'refund',
       question: 'Chính sách hoàn tiền như thế nào?',
       answer:
-        '[TODO — Chủ sản phẩm điền chính sách hoàn tiền cụ thể trước khi thu tiền]. Nếu gặp sự cố chuyển khoản nhầm số tiền hoặc đã thanh toán nhưng chưa kích hoạt, vui lòng gửi ticket mục Thanh toán để được đối soát và xử lý.',
+        'Đang cập nhật. Nếu gặp sự cố như chuyển khoản nhầm số tiền hoặc đã thanh toán nhưng gói chưa kích hoạt, bạn hãy gửi yêu cầu ở mục Hỗ trợ thanh toán để được kiểm tra và xử lý ngay.',
     },
   ] satisfies FaqItem[],
 } as const;
