@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, Layers, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, CheckCircle2, Eye, Layers, Loader2, Trash2 } from 'lucide-react';
 import type { DraftInvoice } from '@/types/invoice';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,9 @@ interface PdfImportReviewModalProps {
   onClose: () => void;
   drafts: DraftInvoice[];
   files: File[];
+  remainingQuota?: number | null;
+  isSaving?: boolean;
+  saveError?: string | null;
   onChangeDrafts: (next: DraftInvoice[]) => void;
   onConfirmSave: (selectedDrafts: DraftInvoice[]) => void;
 }
@@ -31,6 +35,9 @@ export function PdfImportReviewModal({
   onClose,
   drafts,
   files,
+  remainingQuota = null,
+  isSaving = false,
+  saveError = null,
   onChangeDrafts,
   onConfirmSave,
 }: PdfImportReviewModalProps) {
@@ -147,7 +154,27 @@ export function PdfImportReviewModal({
     onChangeDrafts(remaining);
   };
 
+  const exceedsQuota =
+    remainingQuota !== null && selectedDrafts.length > remainingQuota;
+
+  const handleTrimToRemainingQuota = () => {
+    if (remainingQuota === null) return;
+    let kept = 0;
+    onChangeDrafts(
+      drafts.map((item) => {
+        if (!item.selected) return item;
+        if (kept < remainingQuota) {
+          kept++;
+          return item;
+        }
+        return { ...item, selected: false };
+      })
+    );
+  };
+
   const canSave =
+    !isSaving &&
+    !exceedsQuota &&
     selectedDrafts.length > 0 &&
     selectedDrafts.every((d) => d.invoiceNumber.trim().length > 0 && d.totalAmount > 0);
 
@@ -156,7 +183,7 @@ export function PdfImportReviewModal({
       open={open}
       onClose={onClose}
       title={`Xác nhận hoá đơn trích xuất từ PDF (${drafts.length} hoá đơn)`}
-      subtitle="Kiểm tra nhanh số hoá đơn, tên người mua, tổng tiền và mốc ngày giờ trước khi lưu vào hệ thống."
+      subtitle="Kiểm tra nhanh số hoá đơn, tên người mua, tổng tiền và mốc ngày giờ trước khi lưu lên tài khoản."
       maxWidthClass={previewDraft ? 'max-w-[95vw]' : 'max-w-6xl'}
       footer={
         <>
@@ -165,6 +192,14 @@ export function PdfImportReviewModal({
               Đã chọn: <strong className="font-mono text-ink">{selectedDrafts.length}</strong> /{' '}
               <span className="font-mono">{drafts.length}</span> hoá đơn
             </span>
+            {remainingQuota !== null && (
+              <>
+                <span className="text-line-strong">|</span>
+                <span className={exceedsQuota ? 'text-stamp font-semibold' : 'text-muted'}>
+                  Còn lại: <strong className="font-mono">{remainingQuota}</strong> lượt Free
+                </span>
+              </>
+            )}
             <span className="text-line-strong">|</span>
             <span>
               Tổng cộng:{' '}
@@ -172,14 +207,14 @@ export function PdfImportReviewModal({
                 {formatCurrency(totalSelectedAmount)}
               </strong>
             </span>
-            {!canSave && selectedDrafts.length > 0 && (
+            {!canSave && !isSaving && !exceedsQuota && selectedDrafts.length > 0 && (
               <span className="text-amber font-medium">
                 (Vui lòng điền đủ Số hoá đơn và Tổng tiền &gt; 0 cho các dòng đã chọn)
               </span>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose} disabled={isSaving}>
               Huỷ bỏ
             </Button>
             <Button
@@ -187,12 +222,64 @@ export function PdfImportReviewModal({
               disabled={!canSave}
               onClick={() => onConfirmSave(selectedDrafts)}
             >
-              Lưu {selectedDrafts.length} hoá đơn
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang lưu...</span>
+                </>
+              ) : (
+                `Lưu ${selectedDrafts.length} hoá đơn`
+              )}
             </Button>
           </div>
         </>
       }
     >
+      {/* Lỗi từ máy chủ (ví dụ INVOICE_CLAIMED / QUOTA_INVOICES) */}
+      {saveError && (
+        <div
+          role="alert"
+          className="mb-4 p-3.5 rounded-[12px] border border-stamp-border bg-stamp-soft text-[13px] text-stamp"
+        >
+          {saveError}
+        </div>
+      )}
+
+      {/* Cảnh báo vượt hạn mức Free: cho chọn hoá đơn nào được lưu */}
+      {exceedsQuota && remainingQuota !== null && (
+        <div
+          role="alert"
+          className="mb-4 p-3.5 rounded-[12px] border border-amber-border bg-amber-soft flex flex-wrap items-center justify-between gap-3 text-[13px]"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber shrink-0 mt-0.5" strokeWidth={2} />
+            <div>
+              <div className="font-semibold text-ink">
+                Bạn đang chọn <span className="font-mono">{selectedDrafts.length}</span> hoá đơn
+                nhưng chỉ còn <span className="font-mono text-amber">{remainingQuota}</span> lượt
+                miễn phí
+              </div>
+              <p className="text-[12px] text-ink/85 mt-0.5">
+                {remainingQuota > 0
+                  ? 'Hãy bỏ tick bớt hoá đơn để chọn những tờ cần lưu, hoặc nâng cấp gói Pro không giới hạn.'
+                  : 'Tài khoản Free đã hết lượt lưu hoá đơn mới. Bạn vẫn xem, xuất và xoá hoá đơn cũ bình thường.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {remainingQuota > 0 && (
+              <Button variant="secondary" size="sm" onClick={handleTrimToRemainingQuota}>
+                Giữ {remainingQuota} HĐ đầu tiên
+              </Button>
+            )}
+            <Link href="/pricing">
+              <Button variant="primary" size="sm">
+                Xem gói Pro
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
       {/* Cảnh báo hoá đơn trùng số nổi bật để tránh cộng doanh số hai lần */}
       {duplicateDrafts.length > 0 && (
         <div

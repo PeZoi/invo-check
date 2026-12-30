@@ -1,6 +1,11 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '10mb',
+    },
+  },
   webpack: (config) => {
     // Tránh cảnh báo module native 'canvas' từ pdfjs-dist trong bundle trình duyệt
     config.resolve.alias.canvas = false;

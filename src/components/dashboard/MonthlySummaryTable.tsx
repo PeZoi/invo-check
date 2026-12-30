@@ -118,14 +118,14 @@ export function MonthlySummaryTable({
                       <td className="py-3.5 px-5 text-right text-[13px]">
                         <div className="inline-flex items-center gap-4">
                           <Link
-                            href="/invoices"
+                            href="/app/invoices"
                             onClick={() => onSelectMonth(row.month)}
                             className="font-medium text-muted hover:text-ink transition-colors"
                           >
                             Hoá đơn
                           </Link>
                           <Link
-                            href="/reconcile"
+                            href="/app/reconcile"
                             onClick={() => onSelectMonth(row.month)}
                             className="font-semibold text-ledger hover:underline"
                           >
@@ -192,14 +192,14 @@ export function MonthlySummaryTable({
 
                   <div className="flex items-center justify-end gap-4 pt-1 text-[13px]">
                     <Link
-                      href="/invoices"
+                      href="/app/invoices"
                       onClick={() => onSelectMonth(row.month)}
                       className="font-medium text-muted"
                     >
                       Xem hoá đơn
                     </Link>
                     <Link
-                      href="/reconcile"
+                      href="/app/reconcile"
                       onClick={() => onSelectMonth(row.month)}
                       className="font-semibold text-ledger"
                     >

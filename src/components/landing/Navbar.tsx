@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import {
   AnimatePresence,
@@ -83,7 +84,9 @@ function InvoCheckLogoMark({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-export function Navbar() {
+export function Navbar({ isAuthenticated = false }: { isAuthenticated?: boolean }) {
+  const pathname = usePathname();
+  const isHomeLanding = pathname === '/';
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -145,7 +148,7 @@ export function Navbar() {
         <div className="landing-container flex h-full items-center justify-between gap-4">
           {/* Logo */}
           <Link
-            href="/landing"
+            href="/"
             className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[8px] pr-1 text-ink transition-opacity duration-150 hover:opacity-85"
           >
             <InvoCheckLogoMark reducedMotion={shouldReduceMotion} />
@@ -159,29 +162,63 @@ export function Navbar() {
             aria-label="Điều hướng chính"
             className="hidden items-center gap-7 lg:flex"
           >
-            {NAVBAR_CONTENT.links.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-muted transition-colors duration-150 hover:text-ink"
-              >
-                {link.label}
-              </a>
-            ))}
+            {NAVBAR_CONTENT.links.map((link) =>
+              isHomeLanding ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-muted transition-colors duration-150 hover:text-ink"
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link
+                  key={link.href}
+                  href={`/${link.href}`}
+                  className="inline-flex min-h-[44px] items-center text-[15px] font-medium text-muted transition-colors duration-150 hover:text-ink"
+                >
+                  {link.label}
+                </Link>
+              )
+            )}
           </nav>
 
           {/* Desktop CTA & Mobile Trigger */}
           <div className="flex items-center gap-2">
-            <Link
-              href={NAVBAR_CONTENT.ctaHref}
-              className={cn(
-                'landing-btn-text hidden items-center justify-center gap-2 rounded-[8px] border border-ink bg-ink px-5 text-surface transition-colors duration-150 hover:bg-ledger hover:border-ledger sm:inline-flex',
-                scrolled ? 'h-11' : 'h-12 px-6'
-              )}
-            >
-              <span>{NAVBAR_CONTENT.ctaLabel}</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                href="/app"
+                className={cn(
+                  'landing-btn-text hidden items-center justify-center gap-2 rounded-[8px] border border-ink bg-ink px-5 text-surface transition-colors duration-150 hover:bg-ledger hover:border-ledger sm:inline-flex',
+                  scrolled ? 'h-11' : 'h-12 px-6'
+                )}
+              >
+                <span>Vào ứng dụng</span>
+                <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/sign-in"
+                  className={cn(
+                    'hidden items-center justify-center rounded-[8px] px-4 text-[15px] font-medium text-ink transition-colors duration-150 hover:text-ledger sm:inline-flex',
+                    scrolled ? 'h-11' : 'h-12'
+                  )}
+                >
+                  Đăng nhập
+                </Link>
+                <Link
+                  href="/sign-up"
+                  className={cn(
+                    'landing-btn-text hidden items-center justify-center gap-2 rounded-[8px] border border-ink bg-ink px-5 text-surface transition-colors duration-150 hover:bg-ledger hover:border-ledger sm:inline-flex',
+                    scrolled ? 'h-11' : 'h-12 px-6'
+                  )}
+                >
+                  <span>Đăng ký miễn phí</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                </Link>
+              </>
+            )}
 
             <button
               ref={menuButtonRef}
@@ -226,7 +263,7 @@ export function Navbar() {
             {/* Header trong menu mobile */}
             <div className="landing-container flex h-16 items-center justify-between border-b border-line">
               <Link
-                href="/landing"
+                href="/"
                 onClick={() => setMobileOpen(false)}
                 className="inline-flex min-h-[44px] items-center gap-2.5 text-ink"
               >
@@ -253,10 +290,8 @@ export function Navbar() {
               className="landing-container flex flex-1 flex-col justify-center gap-2 py-8"
             >
               {NAVBAR_CONTENT.links.map((link, index) => (
-                <motion.a
+                <motion.div
                   key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
                   initial={
                     shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }
                   }
@@ -266,13 +301,31 @@ export function Navbar() {
                       ? { duration: 0 }
                       : { duration: 0.35, delay: 0.05 + index * 0.07, ease: LEDGER_EASE }
                   }
-                  className="flex min-h-[56px] items-center justify-between border-b border-line py-3 font-display text-[26px] font-semibold tracking-[-0.015em] text-ink transition-colors duration-150 hover:text-ledger"
                 >
-                  <span>{link.label}</span>
-                  <span className="font-landing-mono text-xs text-muted tabular-nums">
-                    0{index + 1}
-                  </span>
-                </motion.a>
+                  {isHomeLanding ? (
+                    <a
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[56px] items-center justify-between border-b border-line py-3 font-display text-[26px] font-semibold tracking-[-0.015em] text-ink transition-colors duration-150 hover:text-ledger"
+                    >
+                      <span>{link.label}</span>
+                      <span className="font-landing-mono text-xs text-muted tabular-nums">
+                        0{index + 1}
+                      </span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={`/${link.href}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex min-h-[56px] items-center justify-between border-b border-line py-3 font-display text-[26px] font-semibold tracking-[-0.015em] text-ink transition-colors duration-150 hover:text-ledger"
+                    >
+                      <span>{link.label}</span>
+                      <span className="font-landing-mono text-xs text-muted tabular-nums">
+                        0{index + 1}
+                      </span>
+                    </Link>
+                  )}
+                </motion.div>
               ))}
 
               <motion.div
@@ -287,14 +340,34 @@ export function Navbar() {
                 }
                 className="mt-8 space-y-3"
               >
-                <Link
-                  href={NAVBAR_CONTENT.ctaHref}
-                  onClick={() => setMobileOpen(false)}
-                  className="landing-btn-text flex h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-ledger px-6 text-surface transition-colors duration-150 hover:bg-[#0B4936]"
-                >
-                  <span>{NAVBAR_CONTENT.ctaLabel}</span>
-                  <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                </Link>
+                {isAuthenticated ? (
+                  <Link
+                    href="/app"
+                    onClick={() => setMobileOpen(false)}
+                    className="landing-btn-text flex h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-ledger px-6 text-surface transition-colors duration-150 hover:bg-[#0B4936]"
+                  >
+                    <span>Vào ứng dụng</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      href="/sign-up"
+                      onClick={() => setMobileOpen(false)}
+                      className="landing-btn-text flex h-12 w-full items-center justify-center gap-2 rounded-[8px] bg-ledger px-6 text-surface transition-colors duration-150 hover:bg-[#0B4936]"
+                    >
+                      <span>Đăng ký miễn phí</span>
+                      <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href="/sign-in"
+                      onClick={() => setMobileOpen(false)}
+                      className="landing-btn-text flex h-12 w-full items-center justify-center gap-2 rounded-[8px] border border-line bg-surface px-6 text-ink transition-colors duration-150 hover:border-ink"
+                    >
+                      <span>Đăng nhập</span>
+                    </Link>
+                  </>
+                )}
               </motion.div>
             </nav>
           </motion.div>

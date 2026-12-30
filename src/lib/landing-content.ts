@@ -44,10 +44,10 @@ export const LEDGER_EASE = [0.22, 1, 0.36, 1] as const;
 
 export const LANDING_META = {
   siteName: 'InvoCheck',
-  url: 'https://invo-check.vercel.app/landing',
+  url: 'https://invo-check.vercel.app/',
   title: 'InvoCheck — Sổ hoá đơn & đối chiếu kế toán cuối tháng',
   description:
-    'Tải hoá đơn PDF và file Excel của kế toán. InvoCheck chỉ ra hoá đơn nào thiếu, nhầm người hay lệch tiền. Lưu dữ liệu ngay trong trình duyệt.',
+    'Tải hoá đơn PDF và file Excel của kế toán. InvoCheck chỉ ra hoá đơn nào thiếu, nhầm người hay lệch tiền. 30 hoá đơn và 2 lượt đối chiếu miễn phí.',
 } as const;
 
 export const NAVBAR_CONTENT = {
@@ -55,11 +55,12 @@ export const NAVBAR_CONTENT = {
   links: [
     { label: 'Tính năng', href: '#tinh-nang' },
     { label: 'Cách hoạt động', href: '#cach-hoat-dong' },
-    { label: 'Bảo mật dữ liệu', href: '#bao-mat' },
+    { label: 'Bảng giá', href: '#bang-gia' },
+    { label: 'Bảo mật', href: '#bao-mat' },
     { label: 'Câu hỏi', href: '#cau-hoi' },
   ] satisfies NavLinkItem[],
-  ctaLabel: 'Mở ứng dụng',
-  ctaHref: '/dashboard',
+  ctaLabel: 'Vào ứng dụng',
+  ctaHref: '/app',
   openMenuLabel: 'Mở menu điều hướng',
   closeMenuLabel: 'Đóng menu điều hướng',
 } as const;
@@ -70,14 +71,14 @@ export const HERO_CONTENT = {
   headlineEmphasis: 'khớp từng đồng.',
   lead: 'Tải hoá đơn PDF và file Excel của kế toán. InvoCheck chỉ ra hoá đơn nào thiếu, nhầm người hay lệch tiền.',
   primaryCta: {
-    label: 'Tải hoá đơn đầu tiên',
-    href: '/invoices?upload=1',
+    label: 'Xem thử ứng dụng',
+    href: '/app',
   },
   secondaryCta: {
-    label: 'Xem cách đối chiếu',
-    href: '#thu-soat-loi',
+    label: 'Đăng ký miễn phí',
+    href: '/sign-up',
   },
-  storageNote: 'Dữ liệu được lưu trong trình duyệt của bạn.',
+  storageNote: '30 hoá đơn và 2 lượt đối chiếu miễn phí. Không cần thẻ, email không bắt buộc.',
   stage: {
     sampleBadge: 'Số liệu minh hoạ',
     ledgerHeader: 'BẢNG ĐỐI CHIẾU CUỐI THÁNG',
@@ -131,7 +132,7 @@ export const VIDEO_SECTION_CONTENT = {
   playButtonLabel: 'Phát video giới thiệu InvoCheck (34 giây)',
   replayLabel: 'Xem lại từ đầu',
   ctaLabel: 'Mở ứng dụng dùng ngay',
-  ctaHref: '/invoices?upload=1',
+  ctaHref: '/app/invoices?upload=1',
   chapters: [
     { timeLabel: '0:00', seconds: 0, title: 'Nỗi lo cuối tháng', desc: '3 rủi ro dễ gặp khi dò tay' },
     { timeLabel: '0:05', seconds: 5.2, title: 'Đọc PDF & chống trùng', desc: 'Tự tách trang, xếp kỳ theo ngày lập' },
@@ -230,29 +231,35 @@ export const HOW_IT_WORKS_CONTENT = {
       title: 'Xem chỗ lệch',
       description:
         'Bảng kết quả gom toàn bộ hoá đơn thiếu, nhầm người hoặc lệch tiền lên đầu để xử lý dứt điểm trước khi chốt sổ.',
-      detail: 'Phân loại rõ 4 trạng thái: Khớp, Lệch tiền, Nhầm người, Thiếu.',
+      detail:
+        'Phân loại đủ 6 trạng thái như trong ứng dụng: Khớp, Nhầm người, Lệch tiền, Thiếu, Dư trên Excel và Trùng trên Excel.',
     },
   ] satisfies HowItWorksStep[],
 } as const;
 
 export const SECURITY_CONTENT = {
-  eyebrow: 'BẢO MẬT DỮ LIỆU',
-  title: 'Hoá đơn của bạn, trên máy của bạn.',
+  eyebrow: 'BẢO MẬT & QUYỀN RIÊNG TƯ',
+  title: 'Chỉ giữ những gì cần để soát sổ.',
   points: [
     {
-      title: 'Lưu trong bộ nhớ trình duyệt',
+      title: 'Tối giản thông tin tài khoản',
       description:
-        'Danh sách hoá đơn, thiết lập và lịch sử đối chiếu được lưu trực tiếp trong trình duyệt mà bạn đang sử dụng.',
+        'Chỉ cần username và mật khẩu. Email khôi phục là tuỳ chọn, không hỏi số điện thoại hay họ tên cá nhân.',
     },
     {
-      title: 'Sao lưu ra Excel khi cần',
+      title: 'Tách biệt dữ liệu theo tài khoản',
       description:
-        'Xuất nhanh toàn bộ dữ liệu thành file Excel (.xlsx) để lưu trữ riêng hoặc mang sang máy tính khác.',
+        'Mọi bảng dữ liệu trên máy chủ áp dụng Row Level Security — mỗi tài khoản chỉ đọc và thao tác được dữ liệu của chính mình.',
     },
     {
-      title: 'Lưu ý khi xoá dữ liệu trình duyệt',
+      title: 'Không lưu file PDF & cả sheet Excel',
       description:
-        'Nếu bạn xoá dữ liệu trình duyệt hoặc chuyển sang trình duyệt khác, danh sách hoá đơn hiện tại sẽ mất — hãy sao lưu định kỳ.',
+        'File PDF được bóc tách ngay trên trình duyệt; máy chủ chỉ lưu các trường hoá đơn cần thiết và các dòng kết quả đối chiếu.',
+    },
+    {
+      title: 'Chủ động xuất sao lưu & xoá dữ liệu',
+      description:
+        'Bạn có thể tải toàn bộ sổ ra file Excel (.xlsx), xoá dữ liệu nghiệp vụ hoặc xoá tài khoản bất cứ lúc nào trong Cài đặt.',
     },
   ],
 } as const;
@@ -316,10 +323,10 @@ export const BENTO_CONTENT = {
       ] satisfies MonthlyChartBar[],
     },
     browserStorage: {
-      eyebrow: 'LƯU TRONG TRÌNH DUYỆT',
-      title: 'Mở là dùng, lưu ngay tại chỗ',
+      eyebrow: 'ĐỒNG BỘ ĐA THIẾT BỊ',
+      title: 'Đăng nhập máy nào cũng thấy dữ liệu',
       description:
-        'Danh sách hoá đơn và lịch sử đối chiếu lưu trong bộ nhớ trình duyệt trên máy của bạn.',
+        'Hoá đơn, quy tắc đối chiếu và lịch sử đối chiếu lưu theo tài khoản — đổi máy hay làm ở nhà đều mở lên là có ngay.',
     },
     excelBackup: {
       eyebrow: 'SAO LƯU EXCEL NHANH',
@@ -361,27 +368,39 @@ export const FAQ_CONTENT = {
   items: [
     {
       id: 'storage',
-      question: 'Dữ liệu được lưu ở đâu?',
+      question: 'Dữ liệu hoá đơn được lưu ở đâu? Có lưu file PDF không?',
       answer:
-        'Danh sách hoá đơn, cài đặt và lịch sử đối chiếu được lưu trong bộ nhớ trình duyệt (localStorage) ngay trên máy tính bạn đang dùng. Nếu xoá dữ liệu trình duyệt, hoá đơn hiện tại sẽ mất nên hãy sao lưu ra Excel định kỳ.',
-    },
-    {
-      id: 'pdf-multipage',
-      question: 'File PDF nhiều trang có dùng được không?',
-      answer:
-        'Có. Bạn có thể kéo thả file PDF gộp nhiều trang hoá đơn, InvoCheck sẽ tách từng trang để xem trước và rà thông tin trước khi lưu vào sổ tháng. Với hoá đơn điện tử PDF có sẵn lớp chữ, hệ thống tự động đọc số liệu; nếu là bản scan ảnh, bạn vẫn xem được trang hoá đơn và điền hoặc chỉnh trực tiếp trước khi lưu.',
-    },
-    {
-      id: 'excel-multisheet',
-      question: 'File Excel nhiều sheet có đối chiếu được không?',
-      answer:
-        'Có. Khi nạp file Excel tổng hợp nhiều sheet của kế toán, bạn có thể chọn các sheet cần kiểm tra và ánh xạ đúng cột số hoá đơn, người phụ trách và số tiền.',
+        'Các trường hoá đơn đã bóc tách (số hoá đơn, ký hiệu, ngày lập, người mua, số tiền) và kết quả đối chiếu được lưu trên máy chủ theo từng tài khoản, cách ly bằng Row Level Security. File PDF được đọc trên trình duyệt và không lưu lên máy chủ; file Excel kế toán cũng không lưu cả sheet.',
     },
     {
       id: 'switch-computer',
-      question: 'Đổi máy tính thì làm thế nào?',
+      question: 'Đổi máy tính hoặc dùng ở văn phòng và ở nhà thì sao?',
       answer:
-        'Trên máy cũ, bạn xuất file sao lưu Excel (.xlsx) ở mục Cài đặt & Sao lưu. Sang máy mới, bạn mở lại mục Cài đặt & Sao lưu để nạp file đó (chọn gộp thêm hoặc ghi đè toàn bộ dữ liệu).',
+        'Bạn chỉ cần đăng nhập cùng một tài khoản InvoCheck trên máy mới là thấy đầy đủ toàn bộ hoá đơn, cài đặt và lịch sử đối chiếu. Bạn vẫn có thể xuất file sao lưu Excel (.xlsx) bất cứ lúc nào để lưu trữ riêng.',
+    },
+    {
+      id: 'forgot-password',
+      question: 'Quên mật khẩu thì lấy lại bằng cách nào?',
+      answer:
+        'Bạn có thể thêm email khôi phục (không bắt buộc) trong Cài đặt và xác minh bằng mã 6 số. Khi quên mật khẩu, hãy vào trang Khôi phục mật khẩu hoặc gửi yêu cầu tại trang Hỗ trợ để được cấp lại truy cập.',
+    },
+    {
+      id: 'free-limits',
+      question: 'Gói Free giới hạn 30 hoá đơn và 2 lượt đối chiếu được tính ra sao?',
+      answer:
+        'Hạn mức gói Free tính trọn đời theo tài khoản (xoá hoá đơn không hoàn lượt; hoá đơn trùng bị bỏ qua và không trừ lượt). Một lượt đối chiếu tính theo tổ hợp mới gồm Kỳ + file Excel + Sheet — bạn lọc, đổi tên KD, đổi Trước/Sau VAT hoặc xem lại kết quả đã lưu đều không tốn thêm lượt.',
+    },
+    {
+      id: 'pro-expiry',
+      question: 'Khi hết hạn gói Pro thì dữ liệu của tôi có bị khoá hay mất không?',
+      answer:
+        'Không. Gói Pro không tự động gia hạn. Khi hết hạn, toàn bộ hoá đơn và dữ liệu của bạn vẫn giữ nguyên; bạn vẫn xem, xuất Excel và xoá bình thường. Việc thêm hoá đơn mới hoặc chạy tổ hợp đối chiếu mới sẽ áp theo hạn mức Free với bộ đếm đã dùng.',
+    },
+    {
+      id: 'refund',
+      question: 'Chính sách hoàn tiền như thế nào?',
+      answer:
+        '[TODO — Chủ sản phẩm điền chính sách hoàn tiền cụ thể trước khi thu tiền]. Nếu gặp sự cố chuyển khoản nhầm số tiền hoặc đã thanh toán nhưng chưa kích hoạt, vui lòng gửi ticket mục Thanh toán để được đối soát và xử lý.',
     },
   ] satisfies FaqItem[],
 } as const;
@@ -389,8 +408,8 @@ export const FAQ_CONTENT = {
 export const FINAL_CTA_CONTENT = {
   eyebrow: 'CHỐT SỔ CUỐI THÁNG',
   title: 'Đóng sổ tháng này nhẹ đầu hơn.',
-  buttonLabel: 'Bắt đầu đối chiếu',
-  buttonHref: '/reconcile',
+  buttonLabel: 'Xem thử ứng dụng',
+  buttonHref: '/app',
   stampText: 'ĐÃ KHỚP',
 } as const;
 
@@ -398,9 +417,11 @@ export const FOOTER_CONTENT = {
   brandName: 'InvoCheck',
   tagline: 'Sổ hoá đơn & đối chiếu kế toán cuối tháng.',
   links: [
-    { label: 'Tổng quan', href: '/dashboard' },
-    { label: 'Quản lý hoá đơn', href: '/invoices' },
-    { label: 'Đối chiếu', href: '/reconcile' },
-    { label: 'Cài đặt', href: '/settings' },
+    { label: 'Bảng giá', href: '/pricing' },
+    { label: 'Vào ứng dụng', href: '/app' },
+    { label: 'Điều khoản', href: '/terms' },
+    { label: 'Chính sách dữ liệu', href: '/privacy' },
+    { label: 'Bảo mật', href: '/security' },
+    { label: 'Hỗ trợ', href: '/support' },
   ] satisfies NavLinkItem[],
 } as const;

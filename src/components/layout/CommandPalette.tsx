@@ -16,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
-import { downloadBackupExcel } from '@/lib/storage/backup';
 import { applyTheme, loadTheme } from '@/lib/storage/theme';
 import {
   formatAccountingMonth,
@@ -44,11 +43,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const router = useRouter();
   const {
     invoices,
-    settings,
-    reconciliationHistory,
     selectedMonth,
     setSelectedMonth,
     availableMonths,
+    triggerServerBackupDownload,
   } = useAppData();
 
   const [query, setQuery] = useState('');
@@ -75,7 +73,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         sublabel: 'Mở trang Quản lý hoá đơn và nhận file PDF',
         icon: Upload,
         onSelect: () => {
-          router.push('/invoices?upload=1');
+          router.push('/app/invoices?upload=1');
           onClose();
         },
       },
@@ -86,7 +84,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         sublabel: 'So khớp hoá đơn PDF với Excel kế toán',
         icon: FileCheck2,
         onSelect: () => {
-          router.push('/reconcile');
+          router.push('/app/reconcile');
           onClose();
         },
       },
@@ -97,11 +95,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         sublabel: `Tải file sao lưu gồm ${invoices.length} hoá đơn & cài đặt`,
         icon: Download,
         onSelect: () => {
-          downloadBackupExcel({
-            invoices,
-            settings,
-            reconciliationHistory,
-          });
+          void triggerServerBackupDownload();
           onClose();
         },
       },
@@ -124,7 +118,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         sublabel: 'Xem tiến độ tháng, tổng doanh số & xu hướng 6 tháng',
         icon: LayoutDashboard,
         onSelect: () => {
-          router.push('/dashboard');
+          router.push('/app');
           onClose();
         },
       },
@@ -132,10 +126,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         id: 'nav-invoices',
         group: 'Thao tác nhanh',
         label: 'Đi tới Quản lý hoá đơn',
-        sublabel: `Đang có ${invoices.length} hoá đơn lưu trên trình duyệt`,
+        sublabel: `Đang có ${invoices.length} hoá đơn trong tài khoản`,
         icon: FileText,
         onSelect: () => {
-          router.push('/invoices');
+          router.push('/app/invoices');
           onClose();
         },
       },
@@ -146,7 +140,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         sublabel: 'Tên KD mặc định, quy tắc đối chiếu, sao lưu và khôi phục',
         icon: Settings2,
         onSelect: () => {
-          router.push('/settings');
+          router.push('/app/settings');
           onClose();
         },
       },
@@ -210,7 +204,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       icon: FileText,
       onSelect: () => {
         setSelectedMonth(inv.accountingMonth);
-        router.push(`/invoices?focus=${encodeURIComponent(inv.id)}`);
+        router.push(`/app/invoices?focus=${encodeURIComponent(inv.id)}`);
         onClose();
       },
     }));
@@ -222,11 +216,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   }, [
     query,
     invoices,
-    settings,
-    reconciliationHistory,
     selectedMonth,
     availableMonths,
     setSelectedMonth,
+    triggerServerBackupDownload,
     router,
     onClose,
   ]);

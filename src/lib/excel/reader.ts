@@ -12,19 +12,44 @@ import {
 
 export interface LoadedWorkbook {
   fileName: string;
+  fileHash: string;
   workbook: XLSX.WorkBook;
   sheetNames: string[];
 }
 
+async function computeArrayBufferSha256(buffer: ArrayBuffer): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const digest = await crypto.subtle.digest('SHA-256', buffer);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Fallback FNV-1a 64-bit kết hợp độ dài byte nếu không có WebCrypto
+  const bytes = new Uint8Array(buffer);
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < bytes.length; i++) {
+    h1 = Math.imul(h1 ^ bytes[i], 0x01000193);
+    h2 = Math.imul(h2 ^ bytes[i], 0x85ebca6b);
+  }
+  return `fb-${bytes.length}-${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
 export async function readExcelWorkbook(file: File): Promise<LoadedWorkbook> {
   const arrayBuffer = await file.arrayBuffer();
-  const workbook = XLSX.read(arrayBuffer, {
-    type: 'array',
-    cellDates: false,
-  });
+  const [fileHash, workbook] = await Promise.all([
+    computeArrayBufferSha256(arrayBuffer),
+    Promise.resolve(
+      XLSX.read(arrayBuffer, {
+        type: 'array',
+        cellDates: false,
+      })
+    ),
+  ]);
 
   return {
     fileName: file.name,
+    fileHash,
     workbook,
     sheetNames: workbook.SheetNames || [],
   };

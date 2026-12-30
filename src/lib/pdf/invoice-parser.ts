@@ -18,6 +18,7 @@ export interface AnalyzedPdfPage {
   lines: string[];
   invoiceNumber: string;
   invoiceSymbol: string;
+  sellerTaxCode: string;
   invoiceDate?: string;
   buyerName: string;
   buyerTaxCode: string;
@@ -175,7 +176,12 @@ function extractInvoiceDate(lines: string[]): string | undefined {
   return undefined;
 }
 
-function extractBuyerInfo(lines: string[]): { buyerName: string; buyerTaxCode: string } {
+function extractBuyerInfo(lines: string[]): {
+  sellerTaxCode: string;
+  buyerName: string;
+  buyerTaxCode: string;
+} {
+  let sellerTaxCode = '';
   let companyName = '';
   let personalName = '';
   let buyerTaxCode = '';
@@ -228,19 +234,23 @@ function extractBuyerInfo(lines: string[]): { buyerName: string; buyerTaxCode: s
       }
     }
 
-    // Mã số thuế người mua (xuất hiện sau khi vào khu vực người mua hoặc là MST thứ 2)
+    // Mã số thuế: MST đầu tiên trước khu vực người mua là MST người bán, từ MST thứ 2 trở đi là MST người mua
     if (norm.includes('ma so thue')) {
       taxCodeCount++;
-      if (enteredBuyerSection || taxCodeCount >= 2) {
-        const m = line.match(/Mã số thuế(?:\s*\([^)]*\))?\s*[:：]\s*([0-9\-\s]{8,20})/i);
-        if (m) {
-          buyerTaxCode = m[1].replace(/\s+/g, '');
+      const m = line.match(/Mã số thuế(?:\s*\([^)]*\))?\s*[:：]\s*([0-9\-\s]{8,20})/i);
+      if (m) {
+        const cleanedTax = m[1].replace(/\s+/g, '');
+        if (!enteredBuyerSection && taxCodeCount === 1 && !sellerTaxCode) {
+          sellerTaxCode = cleanedTax;
+        } else {
+          buyerTaxCode = cleanedTax;
         }
       }
     }
   }
 
   return {
+    sellerTaxCode,
     buyerName: companyName || personalName,
     buyerTaxCode,
   };
@@ -355,7 +365,7 @@ export function analyzePdfPage(page: ExtractedPdfPage): AnalyzedPdfPage {
   const invoiceNumber = extractInvoiceNumber(page.lines);
   const invoiceSymbol = extractInvoiceSymbol(page.lines);
   const invoiceDate = extractInvoiceDate(page.lines);
-  const { buyerName, buyerTaxCode } = extractBuyerInfo(page.lines);
+  const { sellerTaxCode, buyerName, buyerTaxCode } = extractBuyerInfo(page.lines);
   const { totalAmount, preTaxAmount, vatAmount } = extractAmounts(page.lines);
   const { isExplicitContinuation, pageFraction } = detectContinuationAndFraction(page.lines);
 
@@ -364,6 +374,7 @@ export function analyzePdfPage(page: ExtractedPdfPage): AnalyzedPdfPage {
     lines: page.lines,
     invoiceNumber,
     invoiceSymbol,
+    sellerTaxCode,
     invoiceDate,
     buyerName,
     buyerTaxCode,
@@ -477,6 +488,7 @@ export function parsePagesIntoDraftInvoices(
   return groups.map((group) => {
     const invoiceNumber = group.find((p) => p.invoiceNumber)?.invoiceNumber || '';
     const invoiceSymbol = group.find((p) => p.invoiceSymbol)?.invoiceSymbol || '';
+    const sellerTaxCode = group.find((p) => p.sellerTaxCode)?.sellerTaxCode || '';
     const invoiceDate = group.find((p) => p.invoiceDate)?.invoiceDate;
     const buyerName = group.find((p) => p.buyerName)?.buyerName || '';
     const buyerTaxCode = group.find((p) => p.buyerTaxCode)?.buyerTaxCode || '';
@@ -525,6 +537,7 @@ export function parsePagesIntoDraftInvoices(
       tempId: generateId(),
       invoiceNumber,
       invoiceSymbol,
+      sellerTaxCode,
       buyerName,
       buyerTaxCode,
       totalAmount,

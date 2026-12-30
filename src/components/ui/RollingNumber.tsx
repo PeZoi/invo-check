@@ -23,14 +23,14 @@ export function RollingNumber({
   className,
 }: RollingNumberProps) {
   const prefersReduced = useReducedMotion();
-  const prevValueRef = useRef<number>(value);
+  const currentValueRef = useRef<number>(value);
   const [displayValue, setDisplayValue] = useState<number>(value);
 
   useEffect(() => {
-    const from = prevValueRef.current;
-    prevValueRef.current = value;
+    const from = currentValueRef.current;
 
     if (prefersReduced || from === value) {
+      currentValueRef.current = value;
       setDisplayValue(value);
       return;
     }
@@ -38,8 +38,15 @@ export function RollingNumber({
     const controls = animate(from, value, {
       duration,
       ease: LEDGER_EASE,
-      onUpdate: (latest) => setDisplayValue(Math.round(latest)),
-      onComplete: () => setDisplayValue(value),
+      onUpdate: (latest) => {
+        const rounded = Math.round(latest);
+        currentValueRef.current = rounded;
+        setDisplayValue(rounded);
+      },
+      onComplete: () => {
+        currentValueRef.current = value;
+        setDisplayValue(value);
+      },
     });
 
     return () => {

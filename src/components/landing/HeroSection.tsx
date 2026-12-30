@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowDownRight, FileUp, HardDrive, PlayCircle } from 'lucide-react';
+import { ArrowRight, Eye, PlayCircle, Sparkles } from 'lucide-react';
 import { HERO_CONTENT } from '@/lib/landing-content';
 import { HeroHeadline } from '@/components/landing/HeroHeadline';
 import { HeroReconciliationStage } from '@/components/landing/HeroReconciliationStage';
@@ -44,23 +44,23 @@ export function HeroSection() {
                 href={HERO_CONTENT.primaryCta.href}
                 className="landing-btn-text inline-flex h-12 min-h-[48px] items-center justify-center gap-2.5 rounded-[8px] bg-ledger px-6 text-surface transition-colors duration-150 hover:bg-[#0B4936]"
               >
-                <FileUp className="h-4.5 w-4.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <Eye className="h-4.5 w-4.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>{HERO_CONTENT.primaryCta.label}</span>
               </Link>
 
-              <a
+              <Link
                 href={HERO_CONTENT.secondaryCta.href}
                 className="landing-btn-text inline-flex h-12 min-h-[48px] items-center justify-center gap-2 rounded-[8px] border border-line bg-surface px-6 text-ink transition-colors duration-150 hover:border-ledger hover:text-ledger"
               >
                 <span>{HERO_CONTENT.secondaryCta.label}</span>
-                <ArrowDownRight className="h-4.5 w-4.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-              </a>
+                <ArrowRight className="h-4.5 w-4.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+              </Link>
             </div>
 
             {/* Dòng lưu ý nhỏ + lối tắt xem nhanh video 34s */}
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
               <p className="landing-small inline-flex items-center gap-2 text-muted">
-                <HardDrive className="h-4 w-4 shrink-0 text-ledger" strokeWidth={1.85} aria-hidden="true" />
+                <Sparkles className="h-4 w-4 shrink-0 text-ledger" strokeWidth={1.85} aria-hidden="true" />
                 <span>{HERO_CONTENT.storageNote}</span>
               </p>
               <a

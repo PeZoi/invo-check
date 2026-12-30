@@ -242,7 +242,7 @@ export function KpiStrip({
             {latestSnapshot ? 'Kiểm tra lại khi có file mới' : 'Sẵn sàng đối chiếu'}
           </span>
           <Link
-            href="/reconcile"
+            href="/app/reconcile"
             className="font-semibold text-ledger hover:underline shrink-0"
           >
             Mở đối chiếu

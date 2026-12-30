@@ -20,7 +20,7 @@ export function FaqSection() {
     <section
       id="cau-hoi"
       aria-labelledby="faq-heading"
-      className="landing-section-space border-b border-line bg-paper"
+      className="landing-section-space scroll-mt-16 border-b border-line bg-paper md:scroll-mt-[72px]"
     >
       <div className="landing-container">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">

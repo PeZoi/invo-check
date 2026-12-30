@@ -9,7 +9,7 @@ export function LandingFooter() {
           {/* Logo & mô tả ngắn */}
           <div className="max-w-[36ch]">
             <Link
-              href="/landing"
+              href="/"
               className="inline-flex min-h-[44px] items-center gap-2.5 text-ink"
             >
               <svg
@@ -54,6 +54,10 @@ export function LandingFooter() {
             </Link>
             <p className="landing-small mt-2 text-muted">
               {FOOTER_CONTENT.tagline}
+            </p>
+            <p className="mt-3 text-[12px] leading-relaxed text-muted/85">
+              Đơn vị vận hành: [TODO — Tên đơn vị / hộ kinh doanh] · Địa chỉ: [TODO] ·
+              MST / Giấy ĐK: [TODO]. Thanh toán trực tuyến qua payOS (không tự gia hạn).
             </p>
           </div>
 

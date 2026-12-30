@@ -372,7 +372,7 @@ export function HowItWorksSection() {
     <section
       id="cach-hoat-dong"
       aria-labelledby="how-it-works-heading"
-      className="landing-section-space border-b border-line bg-paper"
+      className="landing-section-space scroll-mt-16 border-b border-line bg-paper md:scroll-mt-[72px]"
     >
       <div className="landing-container">
         <RevealOnScroll className="max-w-[62ch]">

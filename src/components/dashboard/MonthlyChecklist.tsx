@@ -58,7 +58,7 @@ export function MonthlyChecklist({
       label: 'Tải hoá đơn',
       detail: step1Done ? `${invoiceCount} HĐ đã lưu` : 'Chưa tải PDF kỳ này',
       status: step1Done ? 'done' : 'current',
-      href: '/invoices?upload=1',
+      href: '/app/invoices?upload=1',
     },
     {
       id: 'excel',
@@ -69,7 +69,7 @@ export function MonthlyChecklist({
           ? 'Sẵn sàng đối chiếu'
           : 'Chờ tải hoá đơn',
       status: step2Done ? 'done' : step1Done ? 'current' : 'pending',
-      href: '/reconcile',
+      href: '/app/reconcile',
     },
     {
       id: 'resolve',
@@ -84,7 +84,7 @@ export function MonthlyChecklist({
         : step2Done && issueCount > 0
           ? 'warning'
           : 'pending',
-      href: '/reconcile',
+      href: '/app/reconcile',
     },
     {
       id: 'close',
@@ -120,21 +120,21 @@ export function MonthlyChecklist({
         {/* Nút gợi ý đúng bước kế tiếp */}
         <div className="shrink-0">
           {!step1Done ? (
-            <Link href="/invoices?upload=1">
+            <Link href="/app/invoices?upload=1">
               <Button variant="primary" size="sm">
                 <Upload className="w-3.5 h-3.5" strokeWidth={1.9} />
                 Tải hoá đơn PDF
               </Button>
             </Link>
           ) : !step2Done ? (
-            <Link href="/reconcile">
+            <Link href="/app/reconcile">
               <Button variant="primary" size="sm">
                 <FileCheck2 className="w-3.5 h-3.5" strokeWidth={1.9} />
                 Nạp Excel đối chiếu
               </Button>
             </Link>
           ) : !step3Done ? (
-            <Link href="/reconcile">
+            <Link href="/app/reconcile">
               <Button variant="danger" size="sm">
                 <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.9} />
                 Xử lý {issueCount} sai lệch

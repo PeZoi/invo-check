@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookmarkCheck,
   Check,
+  Loader2,
   Search,
   SlidersHorizontal,
   UserCheck,
@@ -32,6 +33,9 @@ interface ColumnMappingPanelProps {
   onProceedToResults?: () => void;
   showProceedActions?: boolean;
   highlightOwnerPicker?: boolean;
+  proceedLabel?: string;
+  proceedNotice?: React.ReactNode;
+  isRunning?: boolean;
 }
 
 export function ColumnMappingPanel({
@@ -48,6 +52,9 @@ export function ColumnMappingPanel({
   onProceedToResults,
   showProceedActions = false,
   highlightOwnerPicker = false,
+  proceedLabel,
+  proceedNotice,
+  isRunning = false,
 }: ColumnMappingPanelProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
@@ -389,33 +396,48 @@ export function ColumnMappingPanel({
 
         {/* Thanh hành động chuyển sang Bước 3 */}
         {showProceedActions && onProceedToResults && (
-          <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[13px] text-muted">
-              {selectedOwners.length > 0 ? (
-                <>
-                  Đã chọn:{' '}
-                  <strong className="text-ink">{selectedOwners.join(', ')}</strong>. Sẵn sàng đối
-                  chiếu đầy đủ nhầm người, thiếu, lệch tiền và dư trên Excel.
-                </>
-              ) : (
-                <>
-                  Chưa chọn tên KD — bạn nên chọn tên để kiểm tra hoá đơn bị ghi nhầm sang người
-                  khác.
-                </>
-              )}
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              {selectedOwners.length > 0 ? (
-                <Button variant="primary" size="md" onClick={onProceedToResults}>
-                  Xem kết quả đối chiếu
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.85} />
+          <div className="pt-4 border-t border-line space-y-3">
+            {proceedNotice}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] text-muted">
+                {selectedOwners.length > 0 ? (
+                  <>
+                    Đã chọn:{' '}
+                    <strong className="text-ink">{selectedOwners.join(', ')}</strong>. Sẵn sàng đối
+                    chiếu đầy đủ nhầm người, thiếu, lệch tiền và dư trên Excel.
+                  </>
+                ) : (
+                  <>
+                    Chưa chọn tên KD — bạn nên chọn tên để kiểm tra hoá đơn bị ghi nhầm sang người
+                    khác.
+                  </>
+                )}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant={selectedOwners.length > 0 ? 'primary' : 'secondary'}
+                  size="md"
+                  disabled={isRunning}
+                  onClick={onProceedToResults}
+                >
+                  {isRunning ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Đang đối chiếu trên máy chủ...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {proceedLabel ||
+                          (selectedOwners.length > 0
+                            ? 'Xác nhận & chạy đối chiếu'
+                            : 'Chạy đối chiếu (chưa lọc KD)')}
+                      </span>
+                      <ArrowRight className="w-4 h-4" strokeWidth={1.85} />
+                    </>
+                  )}
                 </Button>
-              ) : (
-                <Button variant="secondary" size="md" onClick={onProceedToResults}>
-                  Xem tạm chưa lọc tên KD
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.85} />
-                </Button>
-              )}
+              </div>
             </div>
           </div>
         )}

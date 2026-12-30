@@ -8,7 +8,6 @@ import {
   FileSpreadsheet,
   FileText,
   FileX2,
-  HardDrive,
   UserRoundX,
 } from 'lucide-react';
 import { AnimatePresence, motion, useInView } from 'motion/react';
@@ -392,29 +391,37 @@ function MonthlyStatsVisual({ reducedMotion }: { reducedMotion: boolean }) {
   );
 }
 
-/** Card 4 (4 cột): Icon ổ lưu trữ + vòng nét đứt xoay chậm */
+/** Card 4 (4 cột): Đồng bộ nhiều máy qua tài khoản */
 function BrowserStorageVisual() {
   return (
-    <div className="flex h-[120px] items-center justify-center rounded-[12px] border border-line bg-paper/55">
-      <div className="relative flex h-20 w-20 items-center justify-center">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 80 80"
-          className="landing-spin-slow absolute inset-0 h-20 w-20"
-        >
-          <circle
-            cx="40"
-            cy="40"
-            r="36"
-            fill="none"
-            stroke="#0F5C45"
-            strokeOpacity="0.45"
-            strokeWidth="1.5"
-            strokeDasharray="5 5"
-          />
-        </svg>
-        <div className="flex h-12 w-12 items-center justify-center rounded-[12px] border border-ledger/25 bg-ledger-soft text-ledger">
-          <HardDrive className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+    <div className="flex h-[120px] items-center justify-center rounded-[12px] border border-line bg-paper/55 px-4">
+      <div className="flex items-center gap-3">
+        <div className="flex h-11 w-14 flex-col items-center justify-center rounded-[8px] border border-line-strong bg-surface text-ink">
+          <span className="font-landing-mono text-[9px] text-muted">VP</span>
+          <span className="text-[10px] font-semibold">Máy 1</span>
+        </div>
+        <div className="relative flex h-12 w-12 items-center justify-center">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 80 80"
+            className="landing-spin-slow absolute inset-0 h-12 w-12"
+          >
+            <circle
+              cx="40"
+              cy="40"
+              r="34"
+              fill="none"
+              stroke="#0F5C45"
+              strokeOpacity="0.45"
+              strokeWidth="2"
+              strokeDasharray="6 6"
+            />
+          </svg>
+          <span className="h-2.5 w-2.5 rounded-full bg-ledger" />
+        </div>
+        <div className="flex h-11 w-14 flex-col items-center justify-center rounded-[8px] border border-ledger/35 bg-ledger-soft text-ledger">
+          <span className="font-landing-mono text-[9px]">NHÀ</span>
+          <span className="text-[10px] font-semibold">Máy 2</span>
         </div>
       </div>
     </div>
@@ -541,7 +548,7 @@ export function FeaturesBentoSection() {
     <section
       id="tinh-nang"
       aria-labelledby="features-bento-heading"
-      className="landing-section-space border-b border-line bg-paper"
+      className="landing-section-space scroll-mt-16 border-b border-line bg-paper md:scroll-mt-[72px]"
     >
       <div className="landing-container">
         <RevealOnScroll className="max-w-[64ch]">
@@ -617,7 +624,7 @@ export function FeaturesBentoSection() {
             <MonthlyStatsVisual reducedMotion={shouldReduceMotion} />
           </BentoCard>
 
-          {/* 4. Lưu trong trình duyệt: 4 cột */}
+          {/* 4. Đăng nhập máy nào cũng thấy dữ liệu: 4 cột */}
           <BentoCard delay={0.08} className="md:col-span-4 lg:col-span-4">
             <div>
               <p className="landing-eyebrow text-ledger">

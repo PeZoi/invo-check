@@ -3,57 +3,67 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { MotionConfig, motion } from 'motion/react';
+import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import {
+  Crown,
   Download,
   FileCheck2,
   FileText,
-  HardDrive,
   LayoutDashboard,
+  LifeBuoy,
+  LogIn,
+  LogOut,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
   ReceiptText,
   Search,
   Settings2,
+  ShieldCheck,
+  Sparkles,
   Sun,
 } from 'lucide-react';
 import { useAppData } from '@/context/AppDataContext';
-import { markVisited } from '@/lib/storage/adapter';
-import { downloadBackupExcel } from '@/lib/storage/backup';
+import { signOutAction } from '@/lib/auth/actions';
 import { applyTheme, loadTheme, type AppTheme } from '@/lib/storage/theme';
+import { clearLegacyBrowserData } from '@/lib/storage/adapter';
 import { cn } from '@/lib/utils/cn';
+import { formatDateDisplay } from '@/lib/utils/format';
 import { CommandPalette } from './CommandPalette';
+import { AppStatusBanners } from './AppStatusBanners';
+import { GuestActionSheet } from '@/components/preview/GuestActionSheet';
 
 interface NavItem {
   href: string;
   label: string;
   shortLabel: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  exact?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
   {
-    href: '/dashboard',
+    href: '/app',
     label: 'Tổng quan',
     shortLabel: 'Tổng quan',
     icon: LayoutDashboard,
+    exact: true,
   },
   {
-    href: '/invoices',
+    href: '/app/invoices',
     label: 'Quản lý hoá đơn',
     shortLabel: 'Hoá đơn',
     icon: FileText,
   },
   {
-    href: '/reconcile',
+    href: '/app/reconcile',
     label: 'Đối chiếu cuối tháng',
     shortLabel: 'Đối chiếu',
     icon: FileCheck2,
   },
   {
-    href: '/settings',
-    label: 'Cài đặt & Sao lưu',
+    href: '/app/settings',
+    label: 'Cài đặt & Tài khoản',
     shortLabel: 'Cài đặt',
     icon: Settings2,
   },
@@ -62,24 +72,20 @@ const NAV_ITEMS: NavItem[] = [
 const SIDEBAR_STORAGE_KEY = 'invocheck:ui:sidebarCollapsed';
 const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const prefersReduced = useReducedMotion();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState<AppTheme>('light');
 
   const {
+    authenticated,
+    account,
+    plan,
     invoices,
-    settings,
-    reconciliationHistory,
     selectedMonth,
-    storageBytes,
+    triggerServerBackupDownload,
   } = useAppData();
 
   useEffect(() => {
@@ -92,6 +98,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const initialTheme = loadTheme();
     setTheme(initialTheme);
     document.documentElement.classList.toggle('dark', initialTheme === 'dark');
+
+    // Tự động dọn sạch dữ liệu nghiệp vụ cũ từng lưu trong localStorage / IndexedDB
+    void clearLegacyBrowserData();
 
     const handleThemeEvent = () => setTheme(loadTheme());
     window.addEventListener('invocheck:theme-updated', handleThemeEvent);
@@ -115,16 +124,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleGlobalKey);
   }, []);
 
-  // Route "/" (chuyển hướng lần đầu) và "/landing" tự quản lý layout độc lập
-  useEffect(() => {
-    if (pathname && pathname !== '/' && !pathname.startsWith('/landing')) {
-      markVisited();
-    }
-  }, [pathname]);
-
-  if (pathname === '/' || pathname === '/landing' || pathname?.startsWith('/landing/')) {
-    return <>{children}</>;
-  }
+  const isNavItemActive = (item: NavItem) => {
+    if (item.exact) return pathname === item.href;
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  };
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
@@ -143,15 +146,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? invoices.length
       : invoices.filter((inv) => inv.accountingMonth === selectedMonth).length;
 
-  const storagePercent = Math.min(100, Math.round((storageBytes / (5 * 1024 * 1024)) * 100));
+  // Thanh hạn mức Free: đầy dần 500ms; còn <= 20% đổi màu amber (mục 9)
+  const invoicePercent = Math.min(
+    100,
+    Math.round((plan.invoicesUsed / Math.max(1, plan.invoicesLimit)) * 100)
+  );
+  const invoiceLow = !plan.isPro && invoicePercent >= 80;
+  const reconcilePercent = Math.min(
+    100,
+    Math.round((plan.reconciliationsUsed / Math.max(1, plan.reconciliationsLimit)) * 100)
+  );
+  const reconcileLow = !plan.isPro && plan.reconciliationsUsed >= plan.reconciliationsLimit;
 
-  const handleQuickBackup = () => {
-    downloadBackupExcel({
-      invoices,
-      settings,
-      reconciliationHistory,
-    });
-  };
+  const proEndDateText = plan.proEndsAt
+    ? formatDateDisplay(plan.proEndsAt.slice(0, 10))
+    : null;
 
   return (
     <MotionConfig reducedMotion="user" transition={{ ease: LEDGER_EASE }}>
@@ -171,7 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           >
             <Link
-              href="/dashboard"
+              href="/app"
               className="flex items-center gap-2.5 min-w-0 group focus-visible:outline-lime"
               title="InvoCheck — Bàn soát sổ"
             >
@@ -235,8 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Điều hướng chính"
           >
             {NAV_ITEMS.map((item) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const isActive = isNavItemActive(item);
               const Icon = item.icon;
               return (
                 <Link
@@ -275,7 +283,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     />
                     {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                   </span>
-                  {!sidebarCollapsed && item.href === '/invoices' && (
+                  {!sidebarCollapsed && item.href === '/app/invoices' && (
                     <span
                       className={cn(
                         'relative z-10 font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded-[6px]',
@@ -292,10 +300,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Footer bộ nhớ, chuyển Sáng/Tối & sao lưu */}
+          {/* Footer: Thẻ gói (Plan Card), Sao lưu Excel nhanh, Sáng/Tối & Tài khoản */}
           <div className="p-3 border-t border-white/10 space-y-2.5 shrink-0">
             {sidebarCollapsed ? (
               <div className="flex flex-col items-center gap-2">
+                <Link
+                  href="/pricing"
+                  aria-label={plan.isPro ? 'Gói Pro' : 'Nâng cấp gói Pro'}
+                  title={
+                    plan.isPro
+                      ? `Gói Pro${proEndDateText ? ` · Hạn ${proEndDateText}` : ''}`
+                      : `Gói Free (${plan.invoicesUsed}/${plan.invoicesLimit} HĐ · ${plan.reconciliationsUsed}/${plan.reconciliationsLimit} đối chiếu)`
+                  }
+                  className={cn(
+                    'w-10 h-10 rounded-[8px] flex items-center justify-center transition-colors',
+                    plan.isPro
+                      ? 'bg-lime/20 text-lime'
+                      : 'border border-white/15 bg-white/8 hover:bg-white/15 text-sidebar-fg'
+                  )}
+                >
+                  <Crown className="w-4 h-4" strokeWidth={1.9} />
+                </Link>
                 <button
                   type="button"
                   onClick={toggleTheme}
@@ -311,9 +336,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </button>
                 <button
                   type="button"
-                  onClick={handleQuickBackup}
+                  onClick={() => void triggerServerBackupDownload()}
                   aria-label="Sao lưu Excel nhanh"
-                  title={`Sao lưu Excel nhanh (${invoices.length} HĐ · ${formatBytes(storageBytes)})`}
+                  title={`Sao lưu Excel nhanh (${invoices.length} HĐ)`}
                   className="w-10 h-10 rounded-[8px] border border-white/15 bg-white/6 hover:bg-white/14 text-sidebar-fg flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4" strokeWidth={1.85} />
@@ -327,39 +352,179 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <PanelLeftOpen className="w-4 h-4" strokeWidth={1.85} />
                 </button>
+                {authenticated && account ? (
+                  <form action={signOutAction}>
+                    <button
+                      type="submit"
+                      aria-label={`Đăng xuất (${account.username})`}
+                      title={`Đăng xuất (${account.username})`}
+                      className="w-10 h-10 rounded-[8px] text-sidebar-fg/70 hover:text-sidebar-fg hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" strokeWidth={1.85} />
+                    </button>
+                  </form>
+                ) : (
+                  <Link
+                    href="/sign-in"
+                    aria-label="Đăng nhập"
+                    title="Đăng nhập"
+                    className="w-10 h-10 rounded-[8px] bg-ledger-solid text-[#FFFDF8] flex items-center justify-center transition-colors"
+                  >
+                    <LogIn className="w-4 h-4" strokeWidth={1.85} />
+                  </Link>
+                )}
               </div>
             ) : (
-              <>
-                <div className="space-y-1.5 px-1">
-                  <div className="flex items-center justify-between text-[12px]">
-                    <span className="inline-flex items-center gap-1.5 text-sidebar-fg/80">
-                      <HardDrive className="w-3.5 h-3.5 text-sidebar-fg/60" strokeWidth={1.75} />
-                      Bộ nhớ cục bộ
-                    </span>
-                    <span className="font-mono tabular-nums text-[11px] text-sidebar-fg/70">
-                      {formatBytes(storageBytes)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-white/12 overflow-hidden">
-                    <div
-                      className="h-full bg-lime rounded-full transition-all duration-300"
-                      style={{ width: `${Math.max(storageBytes > 0 ? 4 : 0, storagePercent)}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-sidebar-fg/65">
-                    {invoices.length} hoá đơn lưu trên trình duyệt
-                  </p>
-                </div>
+              <div className="space-y-2">
+                {/* 1. Thẻ gói gọn gàng */}
+                {authenticated ? (
+                  plan.isPro ? (
+                    <Link
+                      href="/app/settings#settings-billing"
+                      className="group block rounded-[9px] border border-lime/25 bg-lime/[0.07] hover:bg-lime/[0.12] px-2.5 py-2 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-sidebar-fg">
+                          <Crown className="w-3.5 h-3.5 text-lime shrink-0" strokeWidth={2} />
+                          <span>Gói Pro</span>
+                        </span>
+                        <span className="text-[11px] font-medium text-lime/90 group-hover:text-lime transition-colors">
+                          Gia hạn →
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-sidebar-fg/70 truncate">
+                        Hạn{' '}
+                        <span className="font-mono text-sidebar-fg/95">
+                          {proEndDateText || 'Đang hoạt động'}
+                        </span>
+                        <span className="mx-1 text-white/25">·</span>
+                        <span>Không giới hạn</span>
+                      </p>
+                    </Link>
+                  ) : (
+                    <div className="rounded-[9px] border border-white/12 bg-white/[0.05] px-2.5 py-2 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-sidebar-fg">
+                          <Sparkles className="w-3.5 h-3.5 text-sidebar-fg/70" strokeWidth={1.9} />
+                          <span>Gói Free</span>
+                        </span>
+                        {!plan.freeGranted ? (
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#EBB84D]/20 text-[#EBB84D] font-semibold">
+                            HẾT SUẤT
+                          </span>
+                        ) : (
+                          <Link
+                            href="/pricing"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-lime hover:underline"
+                          >
+                            <Crown className="w-3 h-3" strokeWidth={2.1} />
+                            <span>Nâng Pro</span>
+                          </Link>
+                        )}
+                      </div>
 
-                <div className="flex items-center gap-1.5">
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="text-sidebar-fg/65">Hoá đơn</span>
+                            <span
+                              className={cn(
+                                'font-mono tabular-nums font-medium',
+                                invoiceLow ? 'text-[#EBB84D]' : 'text-sidebar-fg/90'
+                              )}
+                            >
+                              {plan.invoicesUsed}/{plan.invoicesLimit}
+                            </span>
+                          </div>
+                          <div className="h-1 w-full rounded-full bg-white/12 overflow-hidden">
+                            <motion.div
+                              initial={prefersReduced ? false : { width: 0 }}
+                              animate={{
+                                width: `${Math.max(plan.invoicesUsed > 0 ? 6 : 0, invoicePercent)}%`,
+                              }}
+                              transition={{ duration: 0.5, ease: LEDGER_EASE }}
+                              className={cn(
+                                'h-full rounded-full',
+                                invoiceLow ? 'bg-[#EBB84D]' : 'bg-lime'
+                              )}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px]">
+                            <span className="text-sidebar-fg/65">Đối chiếu</span>
+                            <span
+                              className={cn(
+                                'font-mono tabular-nums font-medium',
+                                reconcileLow ? 'text-[#EBB84D]' : 'text-sidebar-fg/90'
+                              )}
+                            >
+                              {plan.reconciliationsUsed}/{plan.reconciliationsLimit}
+                            </span>
+                          </div>
+                          <div className="h-1 w-full rounded-full bg-white/12 overflow-hidden">
+                            <motion.div
+                              initial={prefersReduced ? false : { width: 0 }}
+                              animate={{
+                                width: `${Math.max(plan.reconciliationsUsed > 0 ? 12 : 0, reconcilePercent)}%`,
+                              }}
+                              transition={{ duration: 0.5, ease: LEDGER_EASE }}
+                              className={cn(
+                                'h-full rounded-full',
+                                reconcileLow ? 'bg-[#EBB84D]' : 'bg-lime'
+                              )}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                ) : (
+                  <div className="rounded-[9px] border border-white/12 bg-white/[0.05] px-2.5 py-2">
+                    <div className="text-[12px] font-semibold text-sidebar-fg">
+                      Bản xem trước
+                    </div>
+                    <p className="text-[11px] text-sidebar-fg/65 mt-0.5 leading-snug">
+                      Đăng nhập để lưu 30 HĐ &amp; 2 lượt đối chiếu miễn phí.
+                    </p>
+                  </div>
+                )}
+
+                {/* 2. Hàng công cụ nhanh gọn trong 1 dòng: Sao lưu · Hỗ trợ · Admin · Sáng/Tối */}
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={handleQuickBackup}
-                    className="flex-1 h-9 px-3 rounded-[8px] border border-white/18 bg-white/8 hover:bg-white/15 text-sidebar-fg text-[13px] font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    onClick={() => void triggerServerBackupDownload()}
+                    title="Sao lưu toàn bộ dữ liệu ra file Excel"
+                    className="flex-1 h-8 px-2.5 rounded-[7px] border border-white/12 bg-white/[0.06] hover:bg-white/12 text-sidebar-fg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Download className="w-3.5 h-3.5" strokeWidth={1.85} />
-                    Sao lưu
+                    <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={1.85} />
+                    <span>Sao lưu</span>
                   </button>
+
+                  {authenticated && (
+                    <Link
+                      href="/app/support"
+                      title="Hỗ trợ & Ticket"
+                      aria-label="Hỗ trợ"
+                      className="w-8 h-8 rounded-[7px] border border-white/12 bg-white/[0.06] hover:bg-white/12 text-sidebar-fg/80 hover:text-sidebar-fg inline-flex items-center justify-center transition-colors shrink-0"
+                    >
+                      <LifeBuoy className="w-3.5 h-3.5" strokeWidth={1.85} />
+                    </Link>
+                  )}
+
+                  {authenticated && account?.isAdmin && (
+                    <Link
+                      href="/admin/tickets"
+                      title="Quản trị Ticket"
+                      aria-label="Quản trị Ticket"
+                      className="w-8 h-8 rounded-[7px] border border-lime/25 bg-lime/10 hover:bg-lime/20 text-lime inline-flex items-center justify-center transition-colors shrink-0"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.9} />
+                    </Link>
+                  )}
+
                   <button
                     type="button"
                     onClick={toggleTheme}
@@ -367,23 +532,69 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       theme === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'
                     }
                     title={theme === 'dark' ? 'Chế độ sáng' : 'Chế độ tối (làm khuya)'}
-                    className="w-9 h-9 rounded-[8px] border border-white/18 bg-white/8 hover:bg-white/15 text-sidebar-fg inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                    className="w-8 h-8 rounded-[7px] border border-white/12 bg-white/[0.06] hover:bg-white/12 text-sidebar-fg/80 hover:text-sidebar-fg inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                   >
                     {theme === 'dark' ? (
-                      <Sun className="w-4 h-4" strokeWidth={1.85} />
+                      <Sun className="w-3.5 h-3.5" strokeWidth={1.85} />
                     ) : (
-                      <Moon className="w-4 h-4" strokeWidth={1.85} />
+                      <Moon className="w-3.5 h-3.5" strokeWidth={1.85} />
                     )}
                   </button>
                 </div>
-              </>
+
+                {/* 3. Tài khoản + Đăng xuất gọn cuối sidebar */}
+                <div className="pt-2 border-t border-white/10">
+                  {authenticated && account ? (
+                    <div className="flex items-center justify-between gap-2 px-0.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-full bg-white/12 text-sidebar-fg text-[11px] font-semibold uppercase flex items-center justify-center shrink-0">
+                          {account.username.slice(0, 1)}
+                        </span>
+                        <span
+                          className="text-[12px] font-medium text-sidebar-fg/90 truncate font-mono"
+                          title={account.username}
+                        >
+                          {account.username}
+                        </span>
+                      </div>
+                      <form action={signOutAction}>
+                        <button
+                          type="submit"
+                          title="Đăng xuất"
+                          aria-label="Đăng xuất"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-[6px] text-[11px] text-sidebar-fg/65 hover:text-sidebar-fg hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                        >
+                          <LogOut className="w-3.5 h-3.5" strokeWidth={1.85} />
+                          <span>Thoát</span>
+                        </button>
+                      </form>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href="/sign-in"
+                        className="flex-1 h-8 px-2.5 rounded-[7px] bg-ledger-solid hover:bg-ledger-hover text-[#FFFDF8] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <LogIn className="w-3.5 h-3.5" strokeWidth={1.9} />
+                        Đăng nhập
+                      </Link>
+                      <Link
+                        href="/sign-up"
+                        className="h-8 px-2.5 rounded-[7px] border border-white/15 bg-white/8 hover:bg-white/15 text-sidebar-fg text-[12px] font-medium inline-flex items-center justify-center transition-colors"
+                      >
+                        Đăng ký
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </aside>
 
         {/* Mobile Top Bar gọn */}
         <div className="lg:hidden flex items-center justify-between gap-3 px-4 h-14 bg-sidebar-bg text-sidebar-fg border-b border-white/10 shrink-0">
-          <Link href="/dashboard" className="flex items-center gap-2.5 min-w-0">
+          <Link href="/app" className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-[8px] bg-ledger-solid text-[#FFFDF8] flex items-center justify-center shrink-0">
               <ReceiptText className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
             </div>
@@ -416,7 +627,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <button
               type="button"
-              onClick={handleQuickBackup}
+              onClick={() => void triggerServerBackupDownload()}
               aria-label="Sao lưu Excel nhanh"
               className="h-9 w-9 rounded-[8px] border border-white/18 bg-white/8 text-sidebar-fg inline-flex items-center justify-center cursor-pointer"
             >
@@ -425,9 +636,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* Main Content Area — rộng tối đa 1360px, căn giữa, không có header sticky đè nội dung */}
+        {/* Main Content Area */}
         <div className="flex-1 min-w-0 flex flex-col">
           <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-10">
+            <AppStatusBanners />
             <motion.div
               key={pathname}
               initial={{ opacity: 0, y: 8 }}
@@ -439,15 +651,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
 
-        {/* Mobile Bottom Navigation — 4 mục cố định dưới đáy */}
+        {/* Mobile Bottom Navigation */}
         <nav
           aria-label="Điều hướng di động"
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line shadow-[0_-4px_16px_rgb(20_33_28/0.06)]"
         >
           <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
             {NAV_ITEMS.map((item) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const isActive = isNavItemActive(item);
               const Icon = item.icon;
               return (
                 <Link
@@ -475,6 +686,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Bảng lệnh Ctrl/Cmd + K */}
         <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+
+        {/* Tờ đăng nhập trượt lên 280ms cho chế độ xem trước khách */}
+        <GuestActionSheet />
       </div>
     </MotionConfig>
   );

@@ -1,7 +1,6 @@
 import * as XLSX from 'xlsx';
 import { DEFAULT_SETTINGS, type AmountCompareMode, type AppSettings, type Invoice } from '@/types/invoice';
 import type { ReconciliationSummarySnapshot } from '@/types/reconciliation';
-import { saveLastBackupAt } from '@/lib/storage/adapter';
 import {
   deriveAccountingMonth,
   formatDateTimeDisplay,
@@ -44,7 +43,7 @@ function setTextColumnFormat(
 
 export function downloadBackupExcel(
   payload: Omit<BackupPayload, 'version' | 'exportedAt'>
-): void {
+): string {
   const exportedAt = new Date().toISOString();
   const workbook = XLSX.utils.book_new();
 
@@ -219,7 +218,7 @@ export function downloadBackupExcel(
 
   const stamp = new Date().toISOString().slice(0, 10);
   XLSX.writeFile(workbook, `invocheck-backup-${stamp}.xlsx`);
-  saveLastBackupAt(exportedAt);
+  return exportedAt;
 }
 
 export interface RestorePreviewStats {

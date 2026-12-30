@@ -4,6 +4,8 @@ export interface Invoice {
   invoiceNumber: string;
   /** Ký hiệu hoá đơn (ví dụ: "1C26TSY") */
   invoiceSymbol?: string;
+  /** Mã số thuế đơn vị bán hàng (nếu trích xuất được) */
+  sellerTaxCode?: string;
   /** Tên đơn vị mua hàng hoặc họ tên người mua */
   buyerName: string;
   /** Mã số thuế đơn vị mua (nếu trích xuất được) */
@@ -29,6 +31,8 @@ export interface Invoice {
   sourcePages?: number[];
   /** Ghi chú nội bộ */
   note?: string;
+  /** Đánh dấu hoá đơn được nhập thủ công */
+  isManual?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -39,6 +43,7 @@ export interface DraftInvoice {
   tempId: string;
   invoiceNumber: string;
   invoiceSymbol: string;
+  sellerTaxCode?: string;
   buyerName: string;
   buyerTaxCode: string;
   totalAmount: number;

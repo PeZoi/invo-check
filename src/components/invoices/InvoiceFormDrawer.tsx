@@ -23,10 +23,14 @@ interface InvoiceFormDrawerProps {
   onClose: () => void;
   editingInvoice: Invoice | null;
   defaultMonth?: string;
+  lockIdentityFields?: boolean;
+  isSaving?: boolean;
+  serverError?: string | null;
   onSave: (
     data: {
       invoiceNumber: string;
       invoiceSymbol?: string;
+      sellerTaxCode?: string;
       buyerName: string;
       buyerTaxCode?: string;
       totalAmount: number;
@@ -37,9 +41,10 @@ interface InvoiceFormDrawerProps {
       addedAt: string;
       sourceFileName: string;
       note?: string;
+      isManual?: boolean;
     },
     editingId?: string
-  ) => void;
+  ) => Promise<boolean> | boolean | void;
 }
 
 export function InvoiceFormDrawer({
@@ -47,10 +52,14 @@ export function InvoiceFormDrawer({
   onClose,
   editingInvoice,
   defaultMonth,
+  lockIdentityFields = false,
+  isSaving = false,
+  serverError = null,
   onSave,
 }: InvoiceFormDrawerProps) {
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceSymbol, setInvoiceSymbol] = useState('');
+  const [sellerTaxCode, setSellerTaxCode] = useState('');
   const [buyerName, setBuyerName] = useState('');
   const [buyerTaxCode, setBuyerTaxCode] = useState('');
   const [preTaxInput, setPreTaxInput] = useState('');
@@ -70,6 +79,7 @@ export function InvoiceFormDrawer({
     if (editingInvoice) {
       setInvoiceNumber(editingInvoice.invoiceNumber);
       setInvoiceSymbol(editingInvoice.invoiceSymbol || '');
+      setSellerTaxCode(editingInvoice.sellerTaxCode || '');
       setBuyerName(editingInvoice.buyerName);
       setBuyerTaxCode(editingInvoice.buyerTaxCode || '');
       setPreTaxInput(
@@ -101,6 +111,7 @@ export function InvoiceFormDrawer({
       ).padStart(2, '0')}`;
       setInvoiceNumber('');
       setInvoiceSymbol('');
+      setSellerTaxCode('');
       setBuyerName('');
       setBuyerTaxCode('');
       setPreTaxInput('');
@@ -132,8 +143,9 @@ export function InvoiceFormDrawer({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (!invoiceNumber.trim()) {
       setError('Vui lòng nhập số hoá đơn.');
       return;
@@ -147,10 +159,11 @@ export function InvoiceFormDrawer({
       return;
     }
 
-    onSave(
+    const ok = await onSave(
       {
         invoiceNumber: invoiceNumber.trim(),
         invoiceSymbol: invoiceSymbol.trim() || undefined,
+        sellerTaxCode: sellerTaxCode.trim() || undefined,
         buyerName: buyerName.trim(),
         buyerTaxCode: buyerTaxCode.trim() || undefined,
         totalAmount: parsedTotal,
@@ -161,10 +174,13 @@ export function InvoiceFormDrawer({
         addedAt: fromDateTimeLocalValue(addedAtLocal),
         sourceFileName: editingInvoice?.sourceFileName || 'Nhập thủ công',
         note: note.trim() || undefined,
+        isManual: editingInvoice ? editingInvoice.isManual : true,
       },
       editingInvoice?.id
     );
-    onClose();
+    if (ok !== false) {
+      onClose();
+    }
   };
 
   return (
@@ -184,19 +200,23 @@ export function InvoiceFormDrawer({
       }
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose} disabled={isSaving}>
             Huỷ
           </Button>
-          <Button variant="primary" onClick={handleSubmit}>
-            {editingInvoice ? 'Lưu thay đổi' : 'Thêm hoá đơn'}
+          <Button variant="primary" onClick={handleSubmit} disabled={isSaving}>
+            {isSaving
+              ? 'Đang lưu...'
+              : editingInvoice
+                ? 'Lưu thay đổi'
+                : 'Thêm hoá đơn'}
           </Button>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
+        {(error || serverError) && (
           <div className="p-3 rounded-[8px] border border-stamp-border bg-stamp-soft text-[13px] text-stamp">
-            {error}
+            {error || serverError}
           </div>
         )}
 
@@ -249,6 +269,7 @@ export function InvoiceFormDrawer({
             onChange={(e) => setInvoiceNumber(e.target.value)}
             placeholder="00009395"
             className="font-mono tabular-nums"
+            disabled={Boolean(editingInvoice && lockIdentityFields)}
             required
           />
           <Input
@@ -257,8 +278,23 @@ export function InvoiceFormDrawer({
             onChange={(e) => setInvoiceSymbol(e.target.value)}
             placeholder="1C26TSY"
             className="font-mono"
+            disabled={Boolean(editingInvoice && lockIdentityFields)}
           />
         </div>
+
+        <Input
+          label="MST người bán (tuỳ chọn)"
+          value={sellerTaxCode}
+          onChange={(e) => setSellerTaxCode(e.target.value)}
+          placeholder="0312345678"
+          className="font-mono"
+          disabled={Boolean(editingInvoice && lockIdentityFields)}
+          hint={
+            editingInvoice && lockIdentityFields
+              ? 'Gói Free cố định Số hoá đơn, Ký hiệu và MST người bán sau khi lưu.'
+              : undefined
+          }
+        />
 
         <Input
           label="Tên người mua / Đơn vị *"

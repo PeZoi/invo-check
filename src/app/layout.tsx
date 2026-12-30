@@ -1,8 +1,6 @@
 import type { Metadata } from 'next';
-import { Be_Vietnam_Pro, IBM_Plex_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, Fraunces, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
-import { AppDataProvider } from '@/context/AppDataContext';
-import { AppShell } from '@/components/layout/AppShell';
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
@@ -18,7 +16,18 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: 'swap',
 });
 
+const fraunces = Fraunces({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL || 'https://invo-check.vercel.app'
+  ),
   title: 'InvoCheck — Quản lý Hoá đơn & Đối chiếu Kế toán Cuối tháng',
   description:
     'Công cụ quản lý hoá đơn PDF đa trang, thống kê doanh số đa tháng và đối chiếu tự động với file Excel tổng hợp của kế toán.',
@@ -32,16 +41,14 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} ${ibmPlexMono.variable}`}
+      className={`${beVietnamPro.variable} ${ibmPlexMono.variable} ${fraunces.variable}`}
       suppressHydrationWarning
     >
       <body
         className="antialiased bg-paper text-ink"
         suppressHydrationWarning
       >
-        <AppDataProvider>
-          <AppShell>{children}</AppShell>
-        </AppDataProvider>
+        {children}
       </body>
     </html>
   );
