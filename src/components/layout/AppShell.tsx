@@ -448,6 +448,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   plan.isPro ? (
                     <Link
                       href="/app/settings#settings-billing"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
+                        if (pathname === '/app/settings') {
+                          window.dispatchEvent(
+                            new CustomEvent('invocheck:settings-tab', { detail: 'billing' })
+                          );
+                        } else {
+                          handleNavClick(e, '/app/settings');
+                        }
+                      }}
                       className="group block rounded-[9px] border border-lime/25 bg-lime/[0.07] hover:bg-lime/[0.12] px-2.5 py-2 transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">

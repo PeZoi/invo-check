@@ -422,15 +422,33 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    const syncFromHash = () => {
-      const raw = window.location.hash.replace(/^#(?:settings-)?/, '') as SettingsSectionId;
-      if (SETTINGS_NAV.some((item) => item.id === raw)) {
-        setActiveSection(raw);
+    const syncFromUrl = () => {
+      const hashRaw = window.location.hash.replace(/^#(?:settings-)?/, '');
+      const paramRaw = new URLSearchParams(window.location.search).get('tab') || '';
+      const candidate = (hashRaw || paramRaw) as SettingsSectionId;
+      if (SETTINGS_NAV.some((item) => item.id === candidate)) {
+        setActiveSection(candidate);
       }
     };
-    syncFromHash();
-    window.addEventListener('hashchange', syncFromHash);
-    return () => window.removeEventListener('hashchange', syncFromHash);
+    const handleTabEvent = (e: Event) => {
+      const tab = (e as CustomEvent<string>).detail as SettingsSectionId;
+      if (SETTINGS_NAV.some((item) => item.id === tab)) {
+        setActiveSection(tab);
+        const nextHash = `#settings-${tab}`;
+        if (window.location.hash !== nextHash) {
+          window.history.replaceState(null, '', nextHash);
+        }
+      }
+    };
+    syncFromUrl();
+    window.addEventListener('hashchange', syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('invocheck:settings-tab', handleTabEvent);
+    return () => {
+      window.removeEventListener('hashchange', syncFromUrl);
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('invocheck:settings-tab', handleTabEvent);
+    };
   }, []);
 
   const selectTab = (id: SettingsSectionId) => {
