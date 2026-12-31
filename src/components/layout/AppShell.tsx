@@ -11,6 +11,7 @@ import {
   FileText,
   LayoutDashboard,
   LifeBuoy,
+  Loader2,
   LogIn,
   LogOut,
   Moon,
@@ -32,6 +33,26 @@ import { formatDateDisplay } from '@/lib/utils/format';
 import { CommandPalette } from './CommandPalette';
 import { AppStatusBanners } from './AppStatusBanners';
 import { GuestActionSheet } from '@/components/preview/GuestActionSheet';
+import {
+  AppCheckoutSkeleton,
+  AppDashboardSkeleton,
+  AppInvoicesSkeleton,
+  AppReconcileSkeleton,
+  AppSettingsSkeleton,
+  AdminTableSkeleton,
+} from '@/components/ui/PageSkeletons';
+
+function renderAppPendingSkeleton(href: string) {
+  if (href === '/app') return <AppDashboardSkeleton />;
+  if (href.startsWith('/app/invoices')) return <AppInvoicesSkeleton />;
+  if (href.startsWith('/app/reconcile')) return <AppReconcileSkeleton />;
+  if (href.startsWith('/app/settings')) return <AppSettingsSkeleton />;
+  if (href.startsWith('/app/checkout')) return <AppCheckoutSkeleton />;
+  if (href.startsWith('/app/support')) {
+    return <AdminTableSkeleton rows={5} showActionButton />;
+  }
+  return <AppDashboardSkeleton />;
+}
 
 interface NavItem {
   href: string;
@@ -77,7 +98,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const prefersReduced = useReducedMotion();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [theme, setTheme] = useState<AppTheme>('light');
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    if (pathname !== href) {
+      setPendingHref(href);
+    }
+  };
 
   const {
     authenticated,
@@ -126,8 +170,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isNavItemActive = (item: NavItem) => {
-    if (item.exact) return pathname === item.href;
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const effectivePath = pendingHref ?? pathname;
+    if (item.exact) return effectivePath === item.href;
+    return effectivePath === item.href || effectivePath.startsWith(`${item.href}/`);
   };
 
   const toggleSidebar = () => {
@@ -261,11 +306,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {NAV_ITEMS.map((item) => {
               const isActive = isNavItemActive(item);
+              const isPendingItem = pendingHref === item.href && pathname !== item.href;
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
                   title={sidebarCollapsed ? item.label : undefined}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
@@ -290,13 +337,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       sidebarCollapsed ? 'justify-center' : 'gap-2.5'
                     )}
                   >
-                    <Icon
-                      className={cn(
-                        'w-4 h-4 shrink-0',
-                        isActive ? 'text-[#FFFDF8]' : 'text-sidebar-fg/70'
-                      )}
-                      strokeWidth={1.9}
-                    />
+                    {isPendingItem ? (
+                      <Loader2 className="w-4 h-4 shrink-0 text-[#FFFDF8] animate-spin" />
+                    ) : (
+                      <Icon
+                        className={cn(
+                          'w-4 h-4 shrink-0',
+                          isActive ? 'text-[#FFFDF8]' : 'text-sidebar-fg/70'
+                        )}
+                        strokeWidth={1.9}
+                      />
+                    )}
                     {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                   </span>
                   {!sidebarCollapsed && item.href === '/app/invoices' && (
@@ -656,14 +707,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex-1 min-w-0 flex flex-col">
           <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:pb-10">
             <AppStatusBanners />
-            <motion.div
-              key={pathname}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, ease: LEDGER_EASE }}
-            >
-              {children}
-            </motion.div>
+            {pendingHref && pendingHref !== pathname ? (
+              renderAppPendingSkeleton(pendingHref)
+            ) : (
+              <motion.div
+                key={pathname}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, ease: LEDGER_EASE }}
+              >
+                {children}
+              </motion.div>
+            )}
           </main>
         </div>
 
@@ -675,11 +730,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
             {NAV_ITEMS.map((item) => {
               const isActive = isNavItemActive(item);
+              const isPendingItem = pendingHref === item.href && pathname !== item.href;
               const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={(e) => handleNavClick(e, item.href)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
@@ -692,7 +749,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       aria-hidden="true"
                     />
                   )}
-                  <Icon className="w-5 h-5" strokeWidth={isActive ? 2.1 : 1.75} />
+                  {isPendingItem ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-ledger" />
+                  ) : (
+                    <Icon className="w-5 h-5" strokeWidth={isActive ? 2.1 : 1.75} />
+                  )}
                   <span className="truncate max-w-full px-1">{item.shortLabel}</span>
                 </Link>
               );

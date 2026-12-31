@@ -11,6 +11,7 @@ import {
   FileText,
   LayoutDashboard,
   LifeBuoy,
+  Loader2,
   LogOut,
   Menu,
   Moon,
@@ -25,7 +26,30 @@ import {
 } from 'lucide-react';
 import { signOutAction } from '@/lib/auth/actions';
 import { applyTheme, loadTheme, type AppTheme } from '@/lib/storage/theme';
+import {
+  AdminOverviewSkeleton,
+  AdminSplitCardsSkeleton,
+  AdminTableSkeleton,
+} from '@/components/ui/PageSkeletons';
 import { cn } from '@/lib/utils/cn';
+
+function renderAdminPendingSkeleton(href: string) {
+  if (href === '/admin') return <AdminOverviewSkeleton />;
+  if (href === '/admin/promotions') {
+    return <AdminTableSkeleton rows={6} showBanner showActionButton />;
+  }
+  if (href === '/admin/security') {
+    return <AdminSplitCardsSkeleton statCards={4} />;
+  }
+  if (
+    href === '/admin/plans' ||
+    href === '/admin/content' ||
+    href === '/admin/settings'
+  ) {
+    return <AdminSplitCardsSkeleton />;
+  }
+  return <AdminTableSkeleton rows={8} />;
+}
 
 const LEDGER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -92,7 +116,32 @@ export interface AdminShellProps {
 export function AdminShell({ username, counts, children }: AdminShellProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [theme, setTheme] = useState<AppTheme>('light');
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 12000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
+
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+    onNavigate?: () => void
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    if (pathname !== href) {
+      setPendingHref(href);
+    }
+    onNavigate?.();
+  };
 
   useEffect(() => {
     const initial = loadTheme();
@@ -107,8 +156,9 @@ export function AdminShell({ username, counts, children }: AdminShellProps) {
   };
 
   const isActive = (item: AdminNavItem) => {
-    if (item.exact) return pathname === item.href;
-    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+    const effectivePath = pendingHref ?? pathname;
+    if (item.exact) return effectivePath === item.href;
+    return effectivePath === item.href || effectivePath.startsWith(`${item.href}/`);
   };
 
   const renderNavLinks = (onNavigate?: () => void) => (
@@ -120,6 +170,7 @@ export function AdminShell({ username, counts, children }: AdminShellProps) {
           </div>
           {group.items.map((item) => {
             const active = isActive(item);
+            const isPendingItem = pendingHref === item.href && pathname !== item.href;
             const Icon = item.icon;
             const badgeCount =
               item.badgeKey === 'reviewOrders'
@@ -132,7 +183,7 @@ export function AdminShell({ username, counts, children }: AdminShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={onNavigate}
+                onClick={(e) => handleNavClick(e, item.href, onNavigate)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex items-center justify-between gap-2 h-9 px-2.5 rounded-[8px] text-[13px] font-medium transition-colors',
@@ -148,13 +199,17 @@ export function AdminShell({ username, counts, children }: AdminShellProps) {
                   />
                 )}
                 <span className="inline-flex items-center gap-2.5 min-w-0">
-                  <Icon
-                    className={cn(
-                      'w-4 h-4 shrink-0',
-                      active ? 'text-lime' : 'text-sidebar-fg/65'
-                    )}
-                    strokeWidth={1.9}
-                  />
+                  {isPendingItem ? (
+                    <Loader2 className="w-4 h-4 shrink-0 text-lime animate-spin" />
+                  ) : (
+                    <Icon
+                      className={cn(
+                        'w-4 h-4 shrink-0',
+                        active ? 'text-lime' : 'text-sidebar-fg/65'
+                      )}
+                      strokeWidth={1.9}
+                    />
+                  )}
                   <span className="truncate">{item.label}</span>
                 </span>
 
@@ -299,14 +354,18 @@ export function AdminShell({ username, counts, children }: AdminShellProps) {
         {/* Main workspace */}
         <div className="flex-1 min-w-0 flex flex-col">
           <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <motion.div
-              key={pathname}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, ease: LEDGER_EASE }}
-            >
-              {children}
-            </motion.div>
+            {pendingHref && pendingHref !== pathname ? (
+              renderAdminPendingSkeleton(pendingHref)
+            ) : (
+              <motion.div
+                key={pathname}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, ease: LEDGER_EASE }}
+              >
+                {children}
+              </motion.div>
+            )}
           </main>
         </div>
       </div>
